@@ -5,6 +5,7 @@ extends ProgressBar
 const aids = [
 	{"id": "initials", "threshold": 1.0 / 3.0, "message": "Nuovo aiuto: parole per iniziale"},
 	{"id": "heatmap", "threshold": 0.5, "message": "Nuovo aiuto: lettere più usate"},
+	{"id": "prefix", "threshold": 2.0 / 3.0, "message": "Nuovo aiuto: prime lettere corrette"},
 ]
 
 signal aid_unlocked(id: String, message: String)

@@ -1,5 +1,9 @@
 extends Control
 
+const result_time = 0.5 #secondi in cui mostro il risultato
+const prefix_result_time = 1.0 #di più se ci sono lettere corrette da leggere
+const prefix_color = Color(0.45, 0.85, 0.4)
+
 const hint_obj = preload("res://scripts/hint_arrow.gd")
 
 @onready var path: Line2D = $GridContainer/Path
@@ -115,7 +119,8 @@ func _on_tile_selection_attempt(recived_tile: Object, selected: bool, letter: St
 				attempt_changed.emit(not selected, letter)
 
 
-func set_answer(result: Attempt.Result, word: String) -> void:
+# correct_letters: per una parola sbagliata, quante lettere iniziali evidenziare
+func set_answer(result: Attempt.Result, word: String, correct_letters := 0) -> void:
 	var color: Color
 	match result:
 		Attempt.Result.WRONG:
@@ -131,6 +136,10 @@ func set_answer(result: Attempt.Result, word: String) -> void:
 	ready_for_attempt = false
 	valid_attempt = false
 	get_tree().call_group("tiles_group", "set_result", color)
+	if correct_letters > 0:
+		path.highlight(correct_letters, prefix_color)
+		for tile in attempt_tiles.slice(0, correct_letters):
+			tile.set_result(prefix_color)
 	
 	if result == Attempt.Result.NEW_FIND:
 		remove_word(word)
@@ -141,7 +150,7 @@ func set_answer(result: Attempt.Result, word: String) -> void:
 				hint_i.queue_free()
 	
 	# aspetto il tempo di mostrare il risultato
-	timer_obj.start()
+	timer_obj.start(prefix_result_time if correct_letters > 0 else result_time)
 
 
 func remove_word(word: String) -> void:

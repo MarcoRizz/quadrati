@@ -25,6 +25,7 @@ signal message(text: String)
 
 var yesterday_mode = false
 var completed = false
+var prefix_shown = false #aiuto: mostro le prime lettere corrette delle parole sbagliate
 var results_loaded = false #prima di allora gli aiuti si sbloccano senza messaggio
 
 var words: PackedStringArray = [] #colleziono tutte le parole
@@ -77,9 +78,25 @@ func evaluate_attempt(word: String) -> void:
 	elif word.length() > 1: # Un solo tocco non è un tentativo
 		message.emit("Parola troppo corta")
 	
-	grid_obj.set_answer(result, word)
+	var correct_letters = 0
+	if prefix_shown and result == Attempt.Result.WRONG and word.length() > 1:
+		correct_letters = count_correct_letters(word)
+	grid_obj.set_answer(result, word, correct_letters)
 	stats_obj.add_attempt(word)
 	attempt_result.emit(result, word)
+
+
+# Il più lungo inizio in comune con una parola ancora da trovare
+func count_correct_letters(attempt: String) -> int:
+	var best = 0
+	for word in words:
+		if words_finded.has(word):
+			continue
+		var n = 0
+		while n < mini(word.length(), attempt.length()) and word[n] == attempt[n]:
+			n += 1
+		best = maxi(best, n)
+	return best
 
 
 func load_game(data: Dictionary) -> void:
@@ -208,6 +225,8 @@ func _on_aid_unlocked(id: String, aid_message: String) -> void:
 			grid_obj.number_shown = true
 		"heatmap":
 			grid_obj.heatmap_shown = true
+		"prefix":
+			prefix_shown = true
 	
 	if results_loaded:
 		message.emit(aid_message)

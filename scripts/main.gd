@@ -142,7 +142,7 @@ func connect_game() -> void:
 
 
 func show_message(text: String) -> void:
-	toast_obj.show_message(text, game_obj.display_obj.global_position.y)
+	toast_obj.show_message(text, game_obj.display_obj.global_position.y - 20) # Sopra la parola, senza coprirla
 
 
 func set_title(json: Dictionary) -> void:
