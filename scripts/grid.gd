@@ -18,6 +18,7 @@ var attempt_tiles: Array[Object]
 var ready_for_attempt = false
 var valid_attempt = false
 var number_shown = false
+var heatmap_shown = false
 
 var rot_on = 0 #comando di rotazione: -1 antiorario, 0 fermo, +1 orario
 var rot_last = 0.0 #ultimo angolo statico, in radianti [0, 2PI)
@@ -166,18 +167,26 @@ func show_path(grid_coords: Array) -> void:
 			path.mod_add_point(i_tile.position + i_tile.size / 2)
 
 
-func _on_progress_bar_initials_threshold_signal() -> void:
-	number_shown = true
-
-
 func _on_timer_timeout() -> void:
 	attempt_tiles.clear()
 	path.mod_clear_points()
 	get_tree().call_group("tiles_group", "clear", yesterday_mode)
 	get_tree().call_group("tiles_group", "show_number", number_shown and not yesterday_mode)
+	if heatmap_shown:
+		update_heatmap()
 	clear.emit()
 		
 	ready_for_attempt = not yesterday_mode and rot_on == 0
+
+
+# Coloro ogni lettera in base a quante parole ancora da trovare la usano
+func update_heatmap() -> void:
+	var all_tiles = get_tree().get_nodes_in_group("tiles_group")
+	var max_words = 1
+	for tile in all_tiles:
+		max_words = maxi(max_words, tile.passingWords.size())
+	for tile in all_tiles:
+		tile.set_heat(float(tile.passingWords.size()) / max_words)
 
 
 func set_yesterday_mode() -> void:

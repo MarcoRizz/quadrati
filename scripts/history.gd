@@ -3,6 +3,7 @@ class_name History
 # Le griglie sono giornaliere, quindi numeri consecutivi = giorni consecutivi.
 
 const max_hints = 3
+const squares_per_line = 10 #nel testo condiviso
 
 
 # Aggiorna lo storico con il risultato di una partita, se è stata trovata almeno una parola
@@ -76,7 +77,11 @@ static func get_share_text(json: Dictionary, save: Dictionary, streak: int) -> S
 	var lines = ["QUADRATI #%d%s" % [int(json.todaysNum), " 🏆" if result.found >= result.total else ""]]
 	for length in lengths:
 		var found = groups[length][0]
-		lines.append("%d: %s%s" % [length, "🟩".repeat(found), "⬜".repeat(groups[length][1] - found)])
+		var total = groups[length][1]
+		lines.append("%d lettere %d/%d" % [length, found, total])
+		var squares = "🟩".repeat(found) + "⬜".repeat(total - found)
+		for i in range(0, total, squares_per_line):
+			lines.append(squares.substr(i, squares_per_line))
 	lines.append("Parole %d/%d, bonus %d" % [result.found, result.total, result.bonus])
 	lines.append("Tempo %s, tentativi %d, indizi %d" % [format_time(result.time), result.attempts, result.hints])
 	if streak > 1:

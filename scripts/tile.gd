@@ -9,6 +9,8 @@ signal selection_attempt(tile: Object, selected: bool, letter: String)
 
 @export var grid_vect = Vector2()
 
+const heat_colors = [Color(0.1, 0.12, 0.16), Color(0.5, 0.12, 0.62), Color(0.95, 0.16, 0.08)] #da poco a molto usata
+
 var selected: bool = false
 
 var passingWords = [] #archivio le parole che possono passare per la tile
@@ -67,6 +69,13 @@ func set_result(color: Color) -> void:
 func remove_word(word: String) -> void:
 	passingWords.erase(word)
 	startingWords.erase(word)
+
+
+# heat: da 0 (lettera inutilizzata) a 1 (la più usata)
+func set_heat(heat: float) -> void:
+	var color = heat_colors[0].lerp(heat_colors[1], heat * 2) if heat < 0.5 else heat_colors[1].lerp(heat_colors[2], heat * 2 - 1)
+	lettera_obj.add_theme_color_override("font_color", color)
+	lettera_obj.add_theme_color_override("font_outline_color", color)
 
 
 func clear(yesterday_mode: bool) -> void:

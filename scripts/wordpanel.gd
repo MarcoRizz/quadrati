@@ -3,7 +3,7 @@ extends Panel
 const parola_obj = preload("res://scenes/wordpanel_parola.tscn")
 const squares_obj = preload("res://scripts/word_squares.gd")
 const bonus_key = "bonus"
-const title_width = 100 #per allineare i quadratini
+const title_width = 112 #per allineare i quadratini
 
 signal show_path(word: String)
 signal expand(expansion_toggle: bool)

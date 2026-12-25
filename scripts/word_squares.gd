@@ -1,8 +1,8 @@
 extends Control
 # Un quadratino per ogni parola: pieno se trovata, vuoto altrimenti. Va a capo se non c'è spazio
 
-const side = 9.0
-const step = 12.0 #lato + spazio
+const side = 8.0
+const step = 11.0 #lato + spazio
 
 var found := 0
 var total := 0

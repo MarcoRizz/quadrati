@@ -25,6 +25,7 @@ signal message(text: String)
 
 var yesterday_mode = false
 var completed = false
+var results_loaded = false #prima di allora gli aiuti si sbloccano senza messaggio
 
 var words: PackedStringArray = [] #colleziono tutte le parole
 var startingWords: PackedVector2Array = [] #colleziono tutti gli inizi delle parole
@@ -135,6 +136,8 @@ func load_results(save: Dictionary) -> void:
 	# Se sono in yesterday_mode rivelo le rimanenti
 	if yesterday_mode:
 		wordPanel_obj.reveal_remaining_words()
+	
+	results_loaded = true
 
 
 func _on_wordpanel_show_path(word: String) -> void:
@@ -194,6 +197,20 @@ func _on_grid_clear() -> void:
 		completed = true
 		stats_obj.set_process(false)
 		game_complete.emit()
+
+
+func _on_aid_unlocked(id: String, aid_message: String) -> void:
+	if yesterday_mode:
+		return
+	
+	match id:
+		"initials":
+			grid_obj.number_shown = true
+		"heatmap":
+			grid_obj.heatmap_shown = true
+	
+	if results_loaded:
+		message.emit(aid_message)
 
 
 func _on_word_panel_expand(expansion_toggle: bool) -> void:
