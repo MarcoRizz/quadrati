@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3 uid="uid://ctsuofbrx0vtb"]
+[gd_scene load_steps=9 format=3 uid="uid://ctsuofbrx0vtb"]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_nxi1l"]
 [ext_resource type="Script" path="res://scripts/safe_area.gd" id="2_safe"]
@@ -7,6 +7,7 @@
 [ext_resource type="Texture2D" path="res://assets/icons/stats.svg" id="5_stats"]
 [ext_resource type="PackedScene" path="res://scenes/toast.tscn" id="6_toast"]
 [ext_resource type="PackedScene" path="res://scenes/stats_panel.tscn" id="7_panel"]
+[ext_resource type="Script" path="res://scripts/win_animation.gd" id="8_win"]
 
 [node name="MainWindow" type="CanvasLayer"]
 script = ExtResource("1_nxi1l")
@@ -69,6 +70,16 @@ text = "Caricamento..."
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="WinAnimation" type="Control" parent="."]
+z_index = 4
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("8_win")
+
 [node name="StatsPanel" parent="." instance=ExtResource("7_panel")]
 visible = false
 
@@ -77,4 +88,7 @@ visible = false
 
 [connection signal="toggled" from="SafeArea/VBox/Header/YesterdayButton" to="." method="_on_yesterday_button_toggled"]
 [connection signal="pressed" from="SafeArea/VBox/Header/StatsButton" to="." method="_on_stats_button_pressed"]
+[connection signal="finished" from="WinAnimation" to="." method="_on_win_animation_finished"]
+[connection signal="visibility_changed" from="StatsPanel" to="." method="_on_stats_panel_visibility_changed"]
+[connection signal="replay_pressed" from="StatsPanel" to="." method="_on_replay_pressed"]
 [connection signal="share_pressed" from="StatsPanel" to="." method="_on_share_pressed"]

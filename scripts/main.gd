@@ -20,6 +20,7 @@ const yesterday_game_scene = preload("res://scenes/yesterday_game.tscn")
 @onready var statsButton_obj = $SafeArea/VBox/Header/StatsButton
 @onready var statsPanel_obj = $StatsPanel
 @onready var toast_obj = $Toast
+@onready var winAnimation_obj = $WinAnimation
 
 var todaysJson: Dictionary = {}
 var todaysSave: Dictionary = {}
@@ -227,7 +228,22 @@ func save_dictionary_file(dizionario: Dictionary, file_path: String) -> bool:
 
 
 func _on_game_game_complete() -> void:
+	winAnimation_obj.play(game_obj)
+
+
+func _on_win_animation_finished() -> void:
 	open_stats("Complimenti, hai vinto!")
+
+
+# La scia dell'animazione resta sullo sfondo finché il pannello è aperto
+func _on_stats_panel_visibility_changed() -> void:
+	if is_node_ready() and not statsPanel_obj.visible:
+		winAnimation_obj.close()
+
+
+func _on_replay_pressed() -> void:
+	statsPanel_obj.hide()
+	winAnimation_obj.play(game_obj)
 
 
 func _on_game_attempt_result(result: Attempt.Result, word: String) -> void:
@@ -247,7 +263,8 @@ func _on_stats_button_pressed() -> void:
 func open_stats(title: String) -> void:
 	if not game_obj.yesterday_mode:
 		save_game() # Aggiorno tempo e tentativi
-	statsPanel_obj.open(title, History.get_summary(history, int(todaysJson.todaysNum)))
+	statsPanel_obj.open(title, History.get_summary(history, int(todaysJson.todaysNum)),
+		game_obj.completed and not game_obj.yesterday_mode)
 
 
 # Copio negli appunti il risultato di oggi

@@ -1,14 +1,18 @@
 extends Control
 
 signal share_pressed()
+signal replay_pressed()
 
 @onready var title_obj = $Center/Panel/VBox/Title
 @onready var values_obj = $Center/Panel/VBox/Values
+@onready var replayButton_obj = $Center/Panel/VBox/ReplayButton
 
 
 # summary: vedi History.get_summary
-func open(title: String, summary: Dictionary) -> void:
+# can_replay: se mostrare il pulsante per rivedere l'animazione finale
+func open(title: String, summary: Dictionary, can_replay: bool) -> void:
 	title_obj.text = title
+	replayButton_obj.visible = can_replay
 	for child in values_obj.get_children():
 		child.free()
 	
@@ -48,3 +52,7 @@ func _on_dim_gui_input(event: InputEvent) -> void:
 
 func _on_share_button_pressed() -> void:
 	share_pressed.emit()
+
+
+func _on_replay_button_pressed() -> void:
+	replay_pressed.emit()
