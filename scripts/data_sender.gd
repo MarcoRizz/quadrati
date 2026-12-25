@@ -7,6 +7,7 @@ const file_name := "user://outbox.save"
 const max_pending = 200
 
 var url := ""
+var enabled := true #il giocatore può disattivare l'invio
 var player := "" #identificativo casuale, non legato alla persona o al dispositivo
 var pending: Dictionary = {}
 var last_sent: Dictionary = {} #ultimo valore confermato per ogni chiave, evita invii inutili
@@ -28,6 +29,8 @@ func _ready() -> void:
 
 # Mette in coda un dato e lo invia entro delay secondi
 func add(key: String, item: Dictionary, delay: float) -> void:
+	if not enabled:
+		return
 	if pending.get(key, last_sent.get(key)) != item:
 		pending.erase(key) # Lo sposto in fondo alla coda
 		pending[key] = item.duplicate(true)
@@ -35,6 +38,18 @@ func add(key: String, item: Dictionary, delay: float) -> void:
 			pending.erase(pending.keys()[0])
 		save_file()
 	schedule(delay)
+
+
+# Disattivando l'invio elimino anche ciò che è ancora in coda
+func set_enabled(value: bool) -> void:
+	enabled = value
+	if not enabled:
+		cancel_request()
+		timer.stop()
+		sending = {}
+		pending = {}
+		following_redirect = false
+	save_file()
 
 
 func schedule(delay: float) -> void:
@@ -89,6 +104,7 @@ func load_file() -> void:
 		var saved = json.data.get("pending")
 		if saved is Dictionary:
 			pending = saved
+		enabled = json.data.get("enabled") != false
 	if player.length() != 32:
 		player = Crypto.new().generate_random_bytes(16).hex_encode()
 		save_file()
@@ -97,4 +113,4 @@ func load_file() -> void:
 func save_file() -> void:
 	var file = FileAccess.open(file_name, FileAccess.WRITE)
 	if file:
-		file.store_string(JSON.stringify({"player": player, "pending": pending}))
+		file.store_string(JSON.stringify({"player": player, "enabled": enabled, "pending": pending}))

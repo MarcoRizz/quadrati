@@ -2,6 +2,7 @@ extends Control
 
 signal share_pressed()
 signal replay_pressed()
+signal send_data_toggled(toggled_on: bool)
 
 @onready var title_obj = $Center/Panel/VBox/Title
 @onready var values_obj = $Center/Panel/VBox/Values
@@ -23,6 +24,14 @@ func open(title: String, summary: Dictionary, can_replay: bool) -> void:
 	add_value("Parole trovate", "%d%%" % summary.found_percent)
 	add_value("Tempo migliore", History.format_time(summary.best_time) if summary.best_time > 0 else "-")
 	show()
+
+
+func set_send_data(enabled: bool) -> void:
+	$Center/Panel/VBox/SendDataButton.set_pressed_no_signal(enabled)
+
+
+func _on_send_data_button_toggled(toggled_on: bool) -> void:
+	send_data_toggled.emit(toggled_on)
 
 
 func add_value(description: String, value: String) -> void:

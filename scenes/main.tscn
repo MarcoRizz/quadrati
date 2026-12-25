@@ -98,6 +98,7 @@ visible = false
 [connection signal="pressed" from="SafeArea/VBox/Header/StatsButton" to="." method="_on_stats_button_pressed"]
 [connection signal="finished" from="WinAnimation" to="." method="_on_win_animation_finished"]
 [connection signal="visibility_changed" from="StatsPanel" to="." method="_on_stats_panel_visibility_changed"]
+[connection signal="send_data_toggled" from="StatsPanel" to="." method="_on_send_data_toggled"]
 [connection signal="replay_pressed" from="StatsPanel" to="." method="_on_replay_pressed"]
 [connection signal="opinion_changed" from="WordInfo" to="." method="_on_opinion_changed"]
 [connection signal="share_pressed" from="StatsPanel" to="." method="_on_share_pressed"]

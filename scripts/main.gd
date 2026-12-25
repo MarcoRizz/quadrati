@@ -45,6 +45,7 @@ func _ready() -> void:
 	statsButton_obj.disabled = true
 	connect_game()
 	dataSender_obj.url = http_json_source
+	statsPanel_obj.set_send_data(dataSender_obj.enabled)
 	
 	# Richiedo il file json di oggi
 	var http_request = HTTPRequest.new()
@@ -60,17 +61,7 @@ func _ready() -> void:
 
 # Informazioni del client da allegare alla richiesta
 func get_client_params() -> String:
-	var ip_adress := ""
-	if OS.has_feature("windows"):
-		if OS.has_environment("COMPUTERNAME"):
-			ip_adress = IP.resolve_hostname(OS.get_environment("COMPUTERNAME"), IP.TYPE_IPV4)
-	elif OS.has_feature("android"):
-		for ip in IP.get_local_addresses():
-			# Salta gli indirizzi IP di loopback (localhost)
-			if ip != "127.0.0.1":
-				ip_adress = ip
-	
-	return "?userIp=%s&userAgent=%s&userLocale=%s" % [ip_adress.uri_encode(), OS.get_name().uri_encode(), OS.get_locale().uri_encode()]
+	return "?userAgent=%s&userLocale=%s" % [OS.get_name().uri_encode(), OS.get_locale().uri_encode()]
 
 
 # Called when the HTTP request is completed.
@@ -265,6 +256,12 @@ func _on_win_animation_finished() -> void:
 func _on_stats_panel_visibility_changed() -> void:
 	if is_node_ready() and not statsPanel_obj.visible:
 		winAnimation_obj.close()
+
+
+func _on_send_data_toggled(toggled_on: bool) -> void:
+	dataSender_obj.set_enabled(toggled_on)
+	if toggled_on and not game_obj.yesterday_mode:
+		save_game() # Rimetto in coda il risultato di oggi
 
 
 func _on_replay_pressed() -> void:

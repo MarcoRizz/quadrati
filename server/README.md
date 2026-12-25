@@ -19,6 +19,7 @@ Ogni campo può mancare: senza `source` il gioco propone una ricerca sul web.
 
 Il gioco li invia con una richiesta POST allo stesso indirizzo da cui scarica la partita.
 Finché il server non risponde `{"ok": true}` i dati restano in coda sul dispositivo e vengono ritentati.
+Il giocatore può disattivare l'invio dal pannello statistiche: in quel caso si svuota anche la coda.
 
 ### Installazione
 

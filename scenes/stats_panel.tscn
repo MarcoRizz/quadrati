@@ -79,6 +79,19 @@ layout_mode = 2
 focus_mode = 0
 text = "Rivedi l'animazione"
 
+[node name="SendDataButton" type="CheckButton" parent="Center/Panel/VBox"]
+layout_mode = 2
+tooltip_text = "Risultati e opinioni sulle parole, senza nome né altri dati personali"
+focus_mode = 0
+theme_override_colors/font_color = Color(0.655, 0.714, 0.82, 1)
+theme_override_colors/font_pressed_color = Color(0.655, 0.714, 0.82, 1)
+theme_override_colors/font_hover_color = Color(0.655, 0.714, 0.82, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.655, 0.714, 0.82, 1)
+theme_override_font_sizes/font_size = 14
+button_pressed = true
+text = "Invia risultati e voti anonimi"
+
+[connection signal="toggled" from="Center/Panel/VBox/SendDataButton" to="." method="_on_send_data_button_toggled"]
 [connection signal="gui_input" from="Dim" to="." method="_on_dim_gui_input"]
 [connection signal="pressed" from="Center/Panel/VBox/Buttons/CloseButton" to="." method="hide"]
 [connection signal="pressed" from="Center/Panel/VBox/Buttons/ShareButton" to="." method="_on_share_button_pressed"]
