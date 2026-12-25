@@ -1,7 +1,9 @@
 extends Panel
 
 const parola_obj = preload("res://scenes/wordpanel_parola.tscn")
+const squares_obj = preload("res://scripts/word_squares.gd")
 const bonus_key = "bonus"
+const title_width = 100 #per allineare i quadratini
 
 signal show_path(word: String)
 signal expand(expansion_toggle: bool)
@@ -13,6 +15,7 @@ signal expand(expansion_toggle: bool)
 var sections = {}
 
 var expanded = false
+var yesterday_mode = false
 
 
 func _ready() -> void:
@@ -37,7 +40,22 @@ func instantiate(json: Dictionary) -> void:
 		var title = Label.new()
 		title.name = key + "_titolo"
 		title.theme_type_variation = "MutedLabel"
-		vbox_obj.add_child(title)
+		title.custom_minimum_size.x = title_width
+		
+		var squares = squares_obj.new()
+		squares.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		squares.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		squares.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		squares.visible = not yesterday_mode
+		if key == bonus_key:
+			squares.color = Color.LIGHT_SEA_GREEN
+		
+		var header = HBoxContainer.new()
+		header.add_child(title)
+		header.add_child(squares)
+		vbox_obj.add_child(header)
+		sections[key].title = title
+		sections[key].squares = squares
 		
 		var box = HFlowContainer.new()
 		box.name = key + "_box"
@@ -75,7 +93,8 @@ func add_button(key: String, word: String) -> Button:
 
 func update_title(key: String) -> void:
 	var section = sections[key]
-	var title = vbox_obj.get_node(key + "_titolo")
+	var title = section.title
+	section.squares.set_values(section.n, section.n_max)
 	title.text = "%s  %d/%d" % ["Bonus" if key == bonus_key else key + " lettere", section.n, section.n_max]
 	if section.n >= section.n_max:
 		title.add_theme_color_override("font_color", Color.AQUAMARINE)
@@ -91,6 +110,10 @@ func reveal_remaining_words() -> void:
 func _on_button_pressed() -> void:
 	expanded = not expanded
 	button_obj.rotation = PI if expanded else 0.0
+	# I quadratini si vedono solo in forma compatta
+	for key in sections:
+		if sections[key].n_max > 0:
+			sections[key].squares.visible = not expanded
 	expand.emit(expanded)
 
 
@@ -99,4 +122,5 @@ func _on_parola_show_path(word: String) -> void:
 
 
 func set_yesterday_mode() -> void:
+	yesterday_mode = true
 	button_obj.hide()

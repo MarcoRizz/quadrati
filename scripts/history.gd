@@ -55,20 +55,30 @@ static func get_summary(days: Dictionary, today: int) -> Dictionary:
 	return summary
 
 
+# Parole trovate e totali per ogni lunghezza: {4: [trovate, totali], ...}
+static func get_groups(json: Dictionary, save: Dictionary) -> Dictionary:
+	var groups = {}
+	for word in json.words:
+		var group = groups.get_or_add(word.length(), [0, 0])
+		group[1] += 1
+		if save.wordsFinded.has(word):
+			group[0] += 1
+	return groups
+
+
 # Testo da condividere, senza rivelare le parole
-static func get_share_text(num: int, result: Dictionary, streak: int) -> String:
-	var found = int(result.found)
-	var total = maxi(int(result.total), 1)
-	var squares = found * 10 / total
-	if found > 0:
-		squares = maxi(squares, 1)
+static func get_share_text(json: Dictionary, save: Dictionary, streak: int) -> String:
+	var result = get_result(json, save)
+	var groups = get_groups(json, save)
+	var lengths = groups.keys()
+	lengths.sort()
 	
-	var lines = [
-		"QUADRATI #%d%s" % [num, " 🏆" if found >= total else ""],
-		"%s%s %d%%" % ["🟩".repeat(squares), "⬜".repeat(10 - squares), found * 100 / total],
-		"Parole %d/%d, bonus %d" % [found, result.total, result.bonus],
-		"Tempo %s, tentativi %d, indizi %d" % [format_time(result.time), result.attempts, result.hints]
-	]
+	var lines = ["QUADRATI #%d%s" % [int(json.todaysNum), " 🏆" if result.found >= result.total else ""]]
+	for length in lengths:
+		var found = groups[length][0]
+		lines.append("%d: %s%s" % [length, "🟩".repeat(found), "⬜".repeat(groups[length][1] - found)])
+	lines.append("Parole %d/%d, bonus %d" % [result.found, result.total, result.bonus])
+	lines.append("Tempo %s, tentativi %d, indizi %d" % [format_time(result.time), result.attempts, result.hints])
 	if streak > 1:
 		lines.append("🔥 %d giorni di fila" % streak)
 	return "\n".join(lines)

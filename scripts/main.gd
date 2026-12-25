@@ -252,9 +252,8 @@ func open_stats(title: String) -> void:
 
 # Copio negli appunti il risultato di oggi
 func _on_share_pressed() -> void:
-	var num = int(todaysJson.todaysNum)
-	var streak = History.get_summary(history, num).streak
-	DisplayServer.clipboard_set(History.get_share_text(num, History.get_result(todaysJson, todaysSave), streak))
+	var streak = History.get_summary(history, int(todaysJson.todaysNum)).streak
+	DisplayServer.clipboard_set(History.get_share_text(todaysJson, todaysSave, streak))
 	show_message("Risultato copiato negli appunti")
 
 
