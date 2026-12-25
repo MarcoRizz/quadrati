@@ -166,11 +166,30 @@ func set_shown_game(json: Dictionary) -> void:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		go_back()
+	
 	# Se ricevi una notifica di chiusura salvo le stats
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
 		if ready_to_play and not game_obj.yesterday_mode:
 			save_game()
 		dataSender_obj.send() # Se non fa in tempo, ci riprova al prossimo avvio
+
+
+# Tasto Indietro di Android: chiudo ciò che è aperto, poi il gioco
+func go_back() -> void:
+	if wordInfo_obj.visible:
+		wordInfo_obj.hide()
+	elif statsPanel_obj.visible:
+		statsPanel_obj.hide()
+	elif winAnimation_obj.playing:
+		winAnimation_obj.finish()
+	elif yesterdayButton_obj.button_pressed:
+		yesterdayButton_obj.button_pressed = false
+	else:
+		if ready_to_play:
+			save_game()
+		get_tree().quit()
 
 
 func valid_game_file(file: Dictionary) -> bool:
