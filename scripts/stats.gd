@@ -1,7 +1,7 @@
-extends PanelContainer
+extends HBoxContainer
 
-@onready var label_obj = $MarginContainer/Time
-@onready var tentativi_obj = $MarginContainer/Tentativi
+@onready var label_obj = $Time
+@onready var tentativi_obj = $Tentativi
 
 var time: float = 0.0
 var shown_secs: int = -1 #ultimo secondo scritto a schermo
@@ -16,7 +16,7 @@ func _process(delta: float) -> void:
 
 func set_attempts(value: int) -> void:
 	attempts_n = value
-	tentativi_obj.text = "T:%03d" % attempts_n
+	tentativi_obj.text = "1 tentativo" if attempts_n == 1 else "%d tentativi" % attempts_n
 
 
 func add_attempt(word: String) -> void:
@@ -32,14 +32,7 @@ func set_timer(value: float) -> void:
 	if total_secs == shown_secs:
 		return
 	shown_secs = total_secs
-	
-	var secs = total_secs % 60
-	var mins = total_secs / 60 % 60
-	var hours = total_secs / 3600 % 24
-	if hours == 0:
-		label_obj.text = "%02d:%02d" % [mins, secs]
-	else:
-		label_obj.text = "%02dh%02d:%02d" % [hours, mins, secs]
+	label_obj.text = History.format_time(time)
 
 
 func set_yesterday_mode() -> void:

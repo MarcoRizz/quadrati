@@ -1,6 +1,6 @@
-extends TextureButton
+extends Button
 
-@export var hints_left: int = 3
+@export var hints_left: int = History.max_hints
 
 @onready var label_obj = $Label
 

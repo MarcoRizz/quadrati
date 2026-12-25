@@ -7,19 +7,23 @@ const fileName_actual_grid := "user://savejson.save"
 const fileName_actual_results := "user://savegame.save"
 const fileName_old_grid := "user://lastsavedjson.save"
 const fileName_old_results := "user://lastsavedgame.save"
+const fileName_history := "user://history.save"
 
 const main_game_scene = preload("res://scenes/main_game.tscn")
 const yesterday_game_scene = preload("res://scenes/yesterday_game.tscn")
 
-@onready var vbox_obj = $VBox
-@onready var game_obj = $VBox/Game
+@onready var vbox_obj = $SafeArea/VBox
+@onready var game_obj = $SafeArea/VBox/Game
 @onready var midText_obj = $MidText
-@onready var midText_HideButt = $MidText/HideButton
-@onready var title_obj = $VBox/Title
-@onready var yesterdayButton_obj = $VBox/Title/YesterdayButton
+@onready var title_obj = $SafeArea/VBox/Header/Title
+@onready var yesterdayButton_obj = $SafeArea/VBox/Header/YesterdayButton
+@onready var statsButton_obj = $SafeArea/VBox/Header/StatsButton
+@onready var statsPanel_obj = $StatsPanel
+@onready var toast_obj = $Toast
 
 var todaysJson: Dictionary = {}
 var todaysSave: Dictionary = {}
+var history: Dictionary = {} # Vedi History
 
 var ready_to_play = false # Da quando la imposto true salvo la partita alla chiusura dell'app
 
@@ -28,6 +32,8 @@ func _ready() -> void:
 	game_obj.hide()
 	midText_obj.show()
 	yesterdayButton_obj.disabled = true # Finché non ho caricato la partita di oggi
+	statsButton_obj.disabled = true
+	connect_game()
 	
 	# Richiedo il file json di oggi
 	var http_request = HTTPRequest.new()
@@ -106,6 +112,8 @@ func load_todays_data_to_game() -> void:
 	# I salvataggi delle versioni precedenti possono non avere questi campi
 	todaysSave.merge({"bonusFinded": [], "stats": {}})
 	
+	load_history()
+	
 	# Carico la schermata
 	set_title(todaysJson)
 	game_obj.load_game(todaysJson)
@@ -113,11 +121,32 @@ func load_todays_data_to_game() -> void:
 	game_obj.show()
 	midText_obj.hide()
 	yesterdayButton_obj.disabled = false
+	statsButton_obj.disabled = false
 	ready_to_play = true
 
 
+func load_history() -> void:
+	history = load_json_file(fileName_history)
+	# Recupero anche l'ultima partita archiviata, può essere precedente allo storico
+	var old_json = load_json_file(fileName_old_grid)
+	var old_save = load_json_file(fileName_old_results)
+	if valid_game_file(old_json) and valid_save_file(old_save) and old_json.todaysNum == old_save.todaysNum:
+		History.record(history, old_json, old_save)
+	History.record(history, todaysJson, todaysSave)
+
+
+func connect_game() -> void:
+	game_obj.attempt_result.connect(_on_game_attempt_result)
+	game_obj.game_complete.connect(_on_game_game_complete)
+	game_obj.message.connect(show_message)
+
+
+func show_message(text: String) -> void:
+	toast_obj.show_message(text, game_obj.display_obj.global_position.y)
+
+
 func set_title(json: Dictionary) -> void:
-	title_obj.text = "QUADRATI#%d" % int(json.todaysNum)
+	title_obj.text = "QUADRATI #%d" % int(json.todaysNum)
 
 
 func _notification(what: int) -> void:
@@ -142,8 +171,7 @@ func _on_yesterday_button_toggled(toggled_on: bool) -> void:
 		# Carico i dati vecchi
 		game_to_load = load_json_file(fileName_old_grid)
 		if not valid_game_file(game_to_load):
-			#TODO: messaggio a schermo
-			print("missing or corrupted old json file, old results view canceled")
+			show_message("Nessuna partita di ieri")
 			yesterdayButton_obj.set_pressed_no_signal(false)
 			return
 		
@@ -154,7 +182,6 @@ func _on_yesterday_button_toggled(toggled_on: bool) -> void:
 		if not valid_save_file(save_to_load) or save_to_load.todaysNum != game_to_load.todaysNum:
 			save_to_load = {}
 	
-	midText_obj.hide()
 	yesterdayButton_obj.rotation = PI if toggled_on else 0.0
 	
 	# Cancello Game vecchio e ne istanzio uno nuovo
@@ -170,8 +197,7 @@ func _on_yesterday_button_toggled(toggled_on: bool) -> void:
 	if toggled_on:
 		game_obj.grid_target_scale = 0.5
 	else:
-		game_obj.attempt_result.connect(_on_game_attempt_result)
-		game_obj.game_complete.connect(_on_game_game_complete)
+		connect_game()
 
 
 func load_json_file(fileName: String) -> Dictionary:
@@ -201,10 +227,7 @@ func save_dictionary_file(dizionario: Dictionary, file_path: String) -> bool:
 
 
 func _on_game_game_complete() -> void:
-	midText_obj.text = "Complimenti, hai vinto!"
-	midText_obj.get_node("Background").self_modulate = Color.SKY_BLUE
-	midText_obj.show()
-	midText_HideButt.show()
+	open_stats("Complimenti, hai vinto!")
 
 
 func _on_game_attempt_result(result: Attempt.Result, word: String) -> void:
@@ -217,10 +240,26 @@ func _on_game_attempt_result(result: Attempt.Result, word: String) -> void:
 			save_game()
 
 
-func _on_hide_button_pressed() -> void:
-	midText_obj.hide()
+func _on_stats_button_pressed() -> void:
+	open_stats("Statistiche")
+
+
+func open_stats(title: String) -> void:
+	if not game_obj.yesterday_mode:
+		save_game() # Aggiorno tempo e tentativi
+	statsPanel_obj.open(title, History.get_summary(history, int(todaysJson.todaysNum)))
+
+
+# Copio negli appunti il risultato di oggi
+func _on_share_pressed() -> void:
+	var num = int(todaysJson.todaysNum)
+	var streak = History.get_summary(history, num).streak
+	DisplayServer.clipboard_set(History.get_share_text(num, History.get_result(todaysJson, todaysSave), streak))
+	show_message("Risultato copiato negli appunti")
 
 
 func save_game() -> void:
 	todaysSave.stats = game_obj.get_stats()
 	save_dictionary_file(todaysSave, fileName_actual_results)
+	History.record(history, todaysJson, todaysSave)
+	save_dictionary_file(history, fileName_history)

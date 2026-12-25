@@ -32,10 +32,19 @@ func instantiate(json: Dictionary) -> void:
 	for key in sections:
 		sections[key].n_max = sections[key].hidden.size()
 		if sections[key].n_max == 0:
-			vbox_obj.get_node(key + "_titolo").queue_free()
-			vbox_obj.get_node(key + "_box").queue_free()
-		else:
-			update_title(key)
+			continue
+		
+		var title = Label.new()
+		title.name = key + "_titolo"
+		title.theme_type_variation = "MutedLabel"
+		vbox_obj.add_child(title)
+		
+		var box = HFlowContainer.new()
+		box.name = key + "_box"
+		box.hide() # Finché non contiene parole
+		vbox_obj.add_child(box)
+		
+		update_title(key)
 
 
 func add_word(word: String) -> void:
@@ -58,14 +67,16 @@ func add_button(key: String, word: String) -> Button:
 	var new_parola = parola_obj.instantiate()
 	new_parola.text = word
 	new_parola.show_path.connect(_on_parola_show_path)
-	vbox_obj.get_node(key + "_box").add_child(new_parola)
+	var box = vbox_obj.get_node(key + "_box")
+	box.add_child(new_parola)
+	box.show()
 	return new_parola
 
 
 func update_title(key: String) -> void:
 	var section = sections[key]
 	var title = vbox_obj.get_node(key + "_titolo")
-	title.text = "%s: %d/%d" % ["Bonus" if key == bonus_key else key + "-lettere", section.n, section.n_max]
+	title.text = "%s  %d/%d" % ["Bonus" if key == bonus_key else key + " lettere", section.n, section.n_max]
 	if section.n >= section.n_max:
 		title.add_theme_color_override("font_color", Color.AQUAMARINE)
 
@@ -78,8 +89,8 @@ func reveal_remaining_words() -> void:
 
 
 func _on_button_pressed() -> void:
-	button_obj.rotation = (PI if expanded else 0.0)
 	expanded = not expanded
+	button_obj.rotation = PI if expanded else 0.0
 	expand.emit(expanded)
 
 

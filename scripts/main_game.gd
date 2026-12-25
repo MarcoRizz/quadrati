@@ -1,6 +1,7 @@
 extends Control
 
 const grid_size = 4
+const min_word_length = 4
 const directions: Array[Vector2] = [
 	Vector2(0, -1), Vector2(1, -1), Vector2(1, 0), Vector2(1, 1),
 	Vector2(0, 1), Vector2(-1, 1), Vector2(-1, 0), Vector2(-1, -1)
@@ -12,14 +13,15 @@ const scaling_vel = 0.5
 @onready var display_obj = $VBox/Display
 @onready var wordPanel_obj = $VBox/WordPanel
 @onready var progressBar_obj = $VBox/ProgressBar
-@onready var stats_obj = $VBox/Stats
+@onready var stats_obj = %Stats
 # Non presenti in yesterday_game
 @onready var panel_bonus_obj: PanelContainer = get_node_or_null("VBox/Display/PanelBonus")
-@onready var button_hint_obj: TextureButton = get_node_or_null("VBox/MarginContainer/HBoxLeft/ButtonHint")
+@onready var button_hint_obj: Button = get_node_or_null("%ButtonHint")
 
 
 signal attempt_result(word_finded: Attempt.Result, word: String)
 signal game_complete()
+signal message(text: String)
 
 var yesterday_mode = false
 var completed = false
@@ -54,9 +56,10 @@ func _input(event: InputEvent) -> void:
 
 
 func evaluate_attempt(word: String) -> void:
-	var result := Attempt.Result.WRONG #TODO: messaggio parola non trovata
+	var result := Attempt.Result.WRONG
 	if words_finded.has(word) or bonus_finded.has(word):
-		result = Attempt.Result.REPEATED #TODO: messaggio parola ripetuta
+		result = Attempt.Result.REPEATED
+		message.emit("Parola già trovata")
 	elif words.has(word):
 		result = Attempt.Result.NEW_FIND
 		words_finded.append(word)
@@ -68,6 +71,10 @@ func evaluate_attempt(word: String) -> void:
 		wordPanel_obj.add_bonus(word)
 		progressBar_obj.increase_bonus(word.length())
 		panel_bonus_obj.show()
+	elif word.length() >= min_word_length:
+		message.emit("Parola non valida")
+	elif word.length() > 1: # Un solo tocco non è un tentativo
+		message.emit("Parola troppo corta")
 	
 	grid_obj.set_answer(result, word)
 	stats_obj.add_attempt(word)
@@ -117,8 +124,13 @@ func load_results(save: Dictionary) -> void:
 		stats_obj.set_timer(stats.get("timer", 0))
 		stats_obj.set_attempts(stats.get("attempts_n", 0))
 		if not yesterday_mode:
-			button_hint_obj.set_hints_left(stats.get("hints_left", 3))
+			button_hint_obj.set_hints_left(stats.get("hints_left", History.max_hints))
 			hints_to_restore = stats.get("hints", []).duplicate()
+	
+	# Partita già completata in precedenza: non riparte il tempo e non ripeto il messaggio
+	if words_finded.size() == words.size():
+		completed = true
+		stats_obj.set_process(false)
 	
 	# Se sono in yesterday_mode rivelo le rimanenti
 	if yesterday_mode:
@@ -209,7 +221,7 @@ func _on_button_hint_pressed() -> void:
 			button_hint_obj.set_hints_left(button_hint_obj.hints_left - 1)
 			return
 	
-	print("Parole disponibili finite")
+	message.emit("Nessun altro indizio da mostrare")
 
 
 # Restituisce false se l'indizio è già presente o non è possibile mostrarlo

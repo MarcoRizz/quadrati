@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3 uid="uid://dtciitusji7kn"]
+[gd_scene load_steps=10 format=3 uid="uid://dtciitusji7kn"]
 
 [ext_resource type="PackedScene" uid="uid://knuk1qdilmis" path="res://scenes/grid.tscn" id="1_uubdm"]
 [ext_resource type="Script" path="res://scripts/main_game.gd" id="1_woek1"]
@@ -7,7 +7,6 @@
 [ext_resource type="PackedScene" uid="uid://cbbhu4y4ff6ye" path="res://scenes/wordpanel.tscn" id="5_o0gvf"]
 [ext_resource type="PackedScene" uid="uid://dvssoe67oyany" path="res://scenes/button_hint.tscn" id="6_lrsyo"]
 [ext_resource type="Texture2D" uid="uid://cohsvggssqult" path="res://assets/rotate.png" id="6_va4aj"]
-[ext_resource type="Texture2D" uid="uid://dyc17fma2i0qa" path="res://assets/hint_button.png" id="7_1ljac"]
 [ext_resource type="PackedScene" uid="uid://50quxcmfn0nb" path="res://scenes/stats.tscn" id="7_js6ms"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_iiiim"]
@@ -16,8 +15,6 @@ corner_radius_top_left = 15
 corner_radius_top_right = 15
 corner_radius_bottom_right = 15
 corner_radius_bottom_left = 15
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_e7gxh"]
 
 [node name="Game" type="Control"]
 layout_mode = 3
@@ -35,9 +32,10 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_constants/separation = 10
 
 [node name="ProgressBar" type="ProgressBar" parent="VBox"]
-custom_minimum_size = Vector2(0, 20)
+custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
 max_value = 0.0
 show_percentage = false
@@ -62,7 +60,7 @@ text = "0/0"
 [node name="ProgressBonusPoints" type="Label" parent="VBox/ProgressBar/CenterContainer/HBoxContainer"]
 visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(0.12549, 0.698039, 0.666667, 1)
+theme_override_colors/font_color = Color(0.35, 0.86, 0.82, 1)
 theme_override_font_sizes/font_size = 13
 text = "+(0)"
 
@@ -74,9 +72,10 @@ size_flags_vertical = 3
 [node name="Display" type="Label" parent="VBox"]
 custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
-theme_override_font_sizes/font_size = 35
+theme_override_font_sizes/font_size = 30
 horizontal_alignment = 1
 vertical_alignment = 1
+clip_text = true
 script = ExtResource("3_2dkqv")
 
 [node name="PanelBonus" type="PanelContainer" parent="VBox/Display"]
@@ -109,65 +108,65 @@ one_shot = true
 layout_mode = 2
 size_flags_horizontal = 4
 
-[node name="HSeparator" type="HSeparator" parent="VBox"]
-layout_mode = 2
-theme_override_constants/separation = 5
-theme_override_styles/separator = SubResource("StyleBoxEmpty_e7gxh")
-
-[node name="MarginContainer" type="MarginContainer" parent="VBox"]
-layout_mode = 2
-theme_override_constants/margin_left = 30
-theme_override_constants/margin_right = 30
-
-[node name="HBoxLeft" type="HBoxContainer" parent="VBox/MarginContainer"]
+[node name="Controls" type="HBoxContainer" parent="VBox"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="ButtonHint" parent="VBox/MarginContainer/HBoxLeft" instance=ExtResource("6_lrsyo")]
+[node name="ButtonHint" parent="VBox/Controls" instance=ExtResource("6_lrsyo")]
+unique_name_in_owner = true
 layout_mode = 2
-texture_normal = ExtResource("7_1ljac")
-texture_pressed = ExtResource("7_1ljac")
-texture_hover = ExtResource("7_1ljac")
-texture_disabled = ExtResource("7_1ljac")
-texture_focused = ExtResource("7_1ljac")
 
-[node name="HBoxRight" type="HBoxContainer" parent="VBox/MarginContainer/HBoxLeft"]
+[node name="Stats" parent="VBox/Controls" instance=ExtResource("7_js6ms")]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-alignment = 2
 
-[node name="ButtonRotCCw" type="TextureButton" parent="VBox/MarginContainer/HBoxLeft/HBoxRight"]
-custom_minimum_size = Vector2(40, 40)
+[node name="ButtonRotCCw" type="Button" parent="VBox/Controls"]
+custom_minimum_size = Vector2(52, 52)
 layout_mode = 2
+tooltip_text = "Ruota in senso antiorario"
 focus_mode = 0
-texture_normal = ExtResource("6_va4aj")
-texture_pressed = ExtResource("6_va4aj")
-texture_hover = ExtResource("6_va4aj")
-texture_disabled = ExtResource("6_va4aj")
-texture_focused = ExtResource("6_va4aj")
-ignore_texture_size = true
-stretch_mode = 0
+theme_type_variation = &"TileButton"
+
+[node name="Icon" type="TextureRect" parent="VBox/Controls/ButtonRotCCw"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_left = 7.0
+offset_top = 6.0
+offset_right = -7.0
+offset_bottom = -8.0
+mouse_filter = 2
+texture = ExtResource("6_va4aj")
+expand_mode = 1
+stretch_mode = 5
 flip_h = true
 
-[node name="ButtonRotCw" type="TextureButton" parent="VBox/MarginContainer/HBoxLeft/HBoxRight"]
-custom_minimum_size = Vector2(40, 40)
+[node name="ButtonRotCw" type="Button" parent="VBox/Controls"]
+custom_minimum_size = Vector2(52, 52)
 layout_mode = 2
+tooltip_text = "Ruota in senso orario"
 focus_mode = 0
-texture_normal = ExtResource("6_va4aj")
-texture_pressed = ExtResource("6_va4aj")
-texture_hover = ExtResource("6_va4aj")
-texture_disabled = ExtResource("6_va4aj")
-texture_focused = ExtResource("6_va4aj")
-ignore_texture_size = true
-stretch_mode = 0
+theme_type_variation = &"TileButton"
 
-[node name="HSeparator2" type="HSeparator" parent="VBox"]
-layout_mode = 2
-theme_override_constants/separation = 10
-theme_override_styles/separator = SubResource("StyleBoxEmpty_e7gxh")
-
-[node name="Stats" parent="VBox" instance=ExtResource("7_js6ms")]
-layout_mode = 2
+[node name="Icon" type="TextureRect" parent="VBox/Controls/ButtonRotCw"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_left = 7.0
+offset_top = 6.0
+offset_right = -7.0
+offset_bottom = -8.0
+mouse_filter = 2
+texture = ExtResource("6_va4aj")
+expand_mode = 1
+stretch_mode = 5
 
 [connection signal="initials_threshold_signal" from="VBox/ProgressBar" to="VBox/Grid" method="_on_progress_bar_initials_threshold_signal"]
 [connection signal="expand" from="VBox/WordPanel" to="." method="_on_word_panel_expand"]
@@ -177,6 +176,6 @@ layout_mode = 2
 [connection signal="attempt_changed" from="VBox/Grid" to="VBox/Display" method="_on_grid_attempt_changed"]
 [connection signal="clear" from="VBox/Grid" to="." method="_on_grid_clear"]
 [connection signal="clear" from="VBox/Grid" to="VBox/Display" method="_on_grid_clear"]
-[connection signal="pressed" from="VBox/MarginContainer/HBoxLeft/ButtonHint" to="." method="_on_button_hint_pressed"]
-[connection signal="pressed" from="VBox/MarginContainer/HBoxLeft/HBoxRight/ButtonRotCCw" to="VBox/Grid" method="_on_rotate_counter_clockwise_pressed"]
-[connection signal="pressed" from="VBox/MarginContainer/HBoxLeft/HBoxRight/ButtonRotCw" to="VBox/Grid" method="_on_rotate_clockwise_pressed"]
+[connection signal="pressed" from="VBox/Controls/ButtonHint" to="." method="_on_button_hint_pressed"]
+[connection signal="pressed" from="VBox/Controls/ButtonRotCCw" to="VBox/Grid" method="_on_rotate_counter_clockwise_pressed"]
+[connection signal="pressed" from="VBox/Controls/ButtonRotCw" to="VBox/Grid" method="_on_rotate_clockwise_pressed"]
