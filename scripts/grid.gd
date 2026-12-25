@@ -2,13 +2,6 @@ extends Control
 
 const hint_obj = preload("res://scripts/hint_arrow.gd")
 
-enum AttemptResult {
-	NEW_FIND, #nuova parola trovata
-	WRONG,    #parola sbagliata
-	REPEATED, #parola già trovata in precedenza
-	BONUS     #parola bonus
-}
-
 @onready var path: Line2D = $GridContainer/Path
 @onready var grid_obj = $GridContainer
 @onready var timer_obj = $Timer
@@ -27,7 +20,7 @@ var valid_attempt = false
 var number_shown = false
 
 var rot_on = 0 #comando di rotazione: -1 antiorario, 0 fermo, +1 orario
-var rot_last = 0 #ultimo angolo statico [0, 270]
+var rot_last = 0.0 #ultimo angolo statico, in radianti [0, 2PI)
 var rot_speed = 2.0
 
 var hints_list: Array[Node2D] = []
@@ -49,10 +42,11 @@ func _process(delta: float) -> void:
 		# Verifica se l'angolo ha superato il limite
 		if (rot_on == 1 and grid_obj.rotation > rot_target) or (rot_on == -1 and grid_obj.rotation < rot_target):
 			# Correggi l'angolo
-			grid_obj.rotation = rot_target
-			rot_last = rot_target
+			rot_last = fposmod(rot_target, TAU)
+			grid_obj.rotation = rot_last
 			rot_on = 0  # Ferma la rotazione
-			ready_for_attempt = true;
+			# Se sto ancora mostrando un risultato ci pensa il timer
+			ready_for_attempt = timer_obj.is_stopped()
 
 		for tile in get_tree().get_nodes_in_group("tiles_group"):
 				tile.rotation = -grid_obj.rotation
@@ -103,8 +97,8 @@ func _on_tile_selection_attempt(recived_tile: Object, selected: bool, letter: St
 		var attempt_len = attempt_tiles.size()
 		#capisco se sto tornando indietro o progredendo
 		if selected:
-			if attempt_len > 1 and recived_tile.grid_vect + attempt_tiles[-2].look_forward == attempt_tiles[-1].grid_vect:
-				# Se la tile selezionata sta guardando in direzione dell'ultima tile in attempt significa che sto tornando indietro --> undo ultima selezione
+			if attempt_len > 1 and recived_tile == attempt_tiles[-2]:
+				# Se la tile selezionata è la penultima significa che sto tornando indietro --> undo ultima selezione
 				path.mod_remove_point(path.get_point_count() - 1)
 				attempt_tiles[-1].remove_selection()
 				attempt_tiles.resize(attempt_len - 1)
@@ -116,54 +110,56 @@ func _on_tile_selection_attempt(recived_tile: Object, selected: bool, letter: St
 				path.mod_add_point(recived_tile.position + recived_tile.size / 2)
 				attempt_tiles.append(recived_tile)
 				recived_tile.selection_ok()
-				if attempt_len > 0:
-					#assegno look_forward per avere memoria di dove prosegue il path
-					attempt_tiles[-2].look_forward = attempt_tiles[-1].grid_vect - attempt_tiles[-2].grid_vect
 				
 				attempt_changed.emit(not selected, letter)
 
 
-func set_answer(result: AttemptResult, word: String) -> void:
-	var color
+func set_answer(result: Attempt.Result, word: String) -> void:
+	var color: Color
 	match result:
-		AttemptResult.WRONG:
+		Attempt.Result.WRONG:
 			color = Color(1, 0.6, 0.6)
-		AttemptResult.NEW_FIND:
+		Attempt.Result.NEW_FIND:
 			color = Color(0.6, 1, 0.6)
-		AttemptResult.REPEATED:
+		Attempt.Result.REPEATED:
 			color = Color(0.6, 0.6, 0.6)
-		AttemptResult.BONUS:
+		Attempt.Result.BONUS:
 			color = Color.LIGHT_SEA_GREEN
 	
 	path.default_color = color
 	ready_for_attempt = false
 	valid_attempt = false
-	get_tree().call_group("tiles_group", "set_result", result, word, color)
+	get_tree().call_group("tiles_group", "set_result", color)
 	
-	# se era presente un indizio collegato, lo elimino
-	if result == AttemptResult.NEW_FIND:
-		for hint_i in hints_list:
+	if result == Attempt.Result.NEW_FIND:
+		remove_word(word)
+		# se era presente un indizio collegato, lo elimino
+		for hint_i in hints_list.duplicate():
 			if word == hint_i.word or (attempt_tiles[0].grid_vect == hint_i.grid_pos and attempt_tiles[1].grid_vect - attempt_tiles[0].grid_vect == hint_i.direction):
 				hints_list.erase(hint_i)
-				grid_obj.remove_child(hint_i)
 				hint_i.queue_free()
 	
 	# aspetto il tempo di mostrare il risultato
 	timer_obj.start()
 
 
+func remove_word(word: String) -> void:
+	get_tree().call_group("tiles_group", "remove_word", word)
+
+
 func _on_rotate_clockwise_pressed() -> void:
-	rot_on = 1 if rot_on == 0 else rot_on;
-	ready_for_attempt = false;
+	rot_on = 1 if rot_on == 0 else rot_on
+	ready_for_attempt = false
 
 
 func _on_rotate_counter_clockwise_pressed() -> void:
-	rot_on = -1 if rot_on == 0 else rot_on;
-	ready_for_attempt = false;
+	rot_on = -1 if rot_on == 0 else rot_on
+	ready_for_attempt = false
 
 
 func show_path(grid_coords: Array) -> void:
 	if rot_on == 0:
+		path.mod_clear_points()
 		path.default_color = Color(0.3, 0.5, 1)
 		for i_coord in grid_coords:
 			var i_tile = tiles[i_coord.x][i_coord.y]
@@ -181,7 +177,7 @@ func _on_timer_timeout() -> void:
 	get_tree().call_group("tiles_group", "show_number", number_shown and not yesterday_mode)
 	clear.emit()
 		
-	ready_for_attempt = not yesterday_mode
+	ready_for_attempt = not yesterday_mode and rot_on == 0
 
 
 func set_yesterday_mode() -> void:
@@ -193,10 +189,3 @@ func add_hint(center: Vector2, direction: Vector2, word: String) -> void:
 	new_hint.place(tiles[center[0]][center[1]].position + tiles[center[0]][center[1]].size / 2, center, direction, word)
 	grid_obj.add_child(new_hint)
 	hints_list.append(new_hint)
-
-
-func get_hints() -> Array:
-	var return_array: Array
-	for hint_i in hints_list:
-		return_array.append(hint_i)
-	return return_array

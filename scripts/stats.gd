@@ -4,15 +4,9 @@ extends PanelContainer
 @onready var tentativi_obj = $MarginContainer/Tentativi
 
 var time: float = 0.0
-var mins: int = 0
-var secs: int = 0
-var hours: int = 0
+var shown_secs: int = -1 #ultimo secondo scritto a schermo
 
 var attempts_n: int = 0
-
-# Called when the node enters the scene tree for the first time.
-func _ready() -> void:
-	pass # Replace with function body.
 
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
@@ -25,17 +19,23 @@ func set_attempts(value: int) -> void:
 	tentativi_obj.text = "T:%03d" % attempts_n
 
 
-func add_attempt(_result, word) -> void:
+func add_attempt(word: String) -> void:
 	if word.length() > 3:
 		set_attempts(attempts_n + 1)
 
 
 func set_timer(value: float) -> void:
 	time = value
-	secs = int(fmod(time, 60))
-	mins = int(fmod(time, 3600) / 60)
-	hours = int(fmod(time, 86400) / 3600)
 	
+	# Aggiorno il testo solo quando cambia il secondo
+	var total_secs = int(time)
+	if total_secs == shown_secs:
+		return
+	shown_secs = total_secs
+	
+	var secs = total_secs % 60
+	var mins = total_secs / 60 % 60
+	var hours = total_secs / 3600 % 24
 	if hours == 0:
 		label_obj.text = "%02d:%02d" % [mins, secs]
 	else:

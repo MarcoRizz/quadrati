@@ -8,16 +8,11 @@ signal initials_threshold_signal
 var initials_threshold = false
 var bonus_points = 0
 
-# Called when the node enters the scene tree for the first time.
-func _ready() -> void:
-	pass # Replace with function body.
-
-
 func increase(amount: int) -> void:
 	value += amount
 	update_labels()
 	
-	if not initials_threshold and value * 3.0 > max_value * 1.0:
+	if not initials_threshold and value * 3.0 > max_value:
 		initials_threshold = true
 		initials_threshold_signal.emit()
 

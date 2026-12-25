@@ -1,19 +1,15 @@
 extends Label
 
-@onready var timer_obj: Timer = $PanelBonus/TimerBonus
-@onready var panel_bonus_obj: PanelContainer = $PanelBonus
-
-
-# Called when the node enters the scene tree for the first time.
-func _ready() -> void:
-	pass # Replace with function body.
+# In yesterday_game il pannello bonus non è presente
+@onready var panel_bonus_obj: PanelContainer = get_node_or_null("PanelBonus")
+@onready var timer_obj: Timer = get_node_or_null("PanelBonus/TimerBonus")
 
 
 func _on_grid_attempt_changed(add_char: bool, letter: String) -> void:
 	if add_char:
 		text += letter
 	else:
-		text = text.erase(text.length() - 1, 1)
+		text = text.left(-1)
 
 
 func _on_grid_clear() -> void:

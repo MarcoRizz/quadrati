@@ -1,6 +1,7 @@
 extends Panel
 
 const parola_obj = preload("res://scenes/wordpanel_parola.tscn")
+const bonus_key = "bonus"
 
 signal show_path(word: String)
 signal expand(expansion_toggle: bool)
@@ -8,28 +9,11 @@ signal expand(expansion_toggle: bool)
 @onready var vbox_obj = $ScrollContainer/VBoxContainer
 @onready var button_obj = $ExpandButton
 
-var yesterday_mode = false
-
-var box_parole = {
-	 "4":    {"n": 0, "n_max": 0, "title": Label.new(), "containers": []},
-	 "5":    {"n": 0, "n_max": 0, "title": Label.new(), "containers": []},
-	 "6":    {"n": 0, "n_max": 0, "title": Label.new(), "containers": []},
-	 "7":    {"n": 0, "n_max": 0, "title": Label.new(), "containers": []},
-	 "8":    {"n": 0, "n_max": 0, "title": Label.new(), "containers": []},
-	 "9":    {"n": 0, "n_max": 0, "title": Label.new(), "containers": []},
-	"10":    {"n": 0, "n_max": 0, "title": Label.new(), "containers": []},
-	"11":    {"n": 0, "n_max": 0, "title": Label.new(), "containers": []},
-	"12":    {"n": 0, "n_max": 0, "title": Label.new(), "containers": []},
-	"13":    {"n": 0, "n_max": 0, "title": Label.new(), "containers": []},
-	"14":    {"n": 0, "n_max": 0, "title": Label.new(), "containers": []},
-	"15":    {"n": 0, "n_max": 0, "title": Label.new(), "containers": []},
-	"16":    {"n": 0, "n_max": 0, "title": Label.new(), "containers": []},
-	"bonus": {"n": 0, "n_max": 0, "title": Label.new(), "containers": []}
-}
-var all_words = Node.new() #qui salvo tutte le parole
-var all_bonus_words = Node.new() #qui salvo tutte le parole bonus
+# Per ogni sezione ("4".."16", "bonus"): parole trovate, totali e ancora nascoste
+var sections = {}
 
 var expanded = false
+
 
 func _ready() -> void:
 	#impedisco il click delle lettere se Panel è esteso
@@ -37,70 +21,60 @@ func _ready() -> void:
 
 
 func instantiate(json: Dictionary) -> void:
-	for i_parola in json.words:
-		var lunghezza = i_parola.length()
-		box_parole[str(lunghezza)].n_max += 1
-		var new_parola = parola_obj.instantiate()
-		new_parola.name = "_" + i_parola
-		new_parola.text = i_parola
-		new_parola.show_path.connect(_on_parola_show_path)
-		all_words.add_child(new_parola)
+	for length in range(4, 17):
+		sections[str(length)] = {"n": 0, "n_max": 0, "hidden": []}
+	sections[bonus_key] = {"n": 0, "n_max": 0, "hidden": []}
 	
-	if json.has("bonus"):
-		for i_parola in json.bonus:
-			box_parole["bonus"].n_max += 1
-			var new_parola = parola_obj.instantiate()
-			new_parola.name = "_" + i_parola
-			new_parola.text = i_parola
-			new_parola.show_path.connect(_on_parola_show_path)
-			all_bonus_words.add_child(new_parola)
+	for word in json.words:
+		sections[str(word.length())].hidden.append(word)
+	sections[bonus_key].hidden.append_array(json.get("bonus", []))
 	
-	for size_n in box_parole:
-		if box_parole[size_n]["n_max"] == 0:
-			vbox_obj.remove_child(vbox_obj.get_node(size_n + "_titolo"))
-			vbox_obj.remove_child(vbox_obj.get_node(size_n + "_box"))
+	for key in sections:
+		sections[key].n_max = sections[key].hidden.size()
+		if sections[key].n_max == 0:
+			vbox_obj.get_node(key + "_titolo").queue_free()
+			vbox_obj.get_node(key + "_box").queue_free()
 		else:
-			# Inizializzo il titolo
-			if not size_n == "bonus":
-				vbox_obj.get_node(size_n + "_titolo").text = size_n + "-lettere: 0/" + str(box_parole[size_n]["n_max"])
-			else:
-				vbox_obj.get_node(size_n + "_titolo").text = "Bonus: 0/" + str(box_parole[size_n]["n_max"])
+			update_title(key)
 
 
-func add_word(word: String):
-	var lunghezza_char = str(word.length())
-	
-	all_words.get_node("_" + word).reparent(vbox_obj.get_node(lunghezza_char + "_box"))
-	
-	# Aggiorna il conteggio delle parole trovate
-	var n = box_parole[lunghezza_char]["n"] + 1
-	var n_max = box_parole[lunghezza_char]["n_max"]
-	var title = vbox_obj.get_node(str(lunghezza_char) + "_titolo")
-	box_parole[lunghezza_char]["n"] = n
-	title.text = lunghezza_char + "-lettere: " + str(n) + "/" + str(box_parole[lunghezza_char]["n_max"])
-	if n >= n_max:
-		title.set("theme_override_colors/font_color", Color.AQUAMARINE)
+func add_word(word: String) -> void:
+	add_found(str(word.length()), word)
 
-func add_bonus(word: String):	
-	all_bonus_words.get_node("_" + word).reparent(vbox_obj.get_node("bonus_box"))
-	
-	# Aggiorna il conteggio delle parole trovate
-	var n = box_parole["bonus"]["n"] + 1
-	var n_max = box_parole["bonus"]["n_max"]
-	var title = vbox_obj.get_node("bonus_titolo")
-	box_parole["bonus"]["n"] = n
-	title.text = "Bonus: " + str(n) + "/" + str(box_parole["bonus"]["n_max"])
-	if n >= n_max:
-		title.set("theme_override_colors/font_color", Color.AQUAMARINE)
+
+func add_bonus(word: String) -> void:
+	add_found(bonus_key, word)
+
+
+func add_found(key: String, word: String) -> void:
+	sections[key].hidden.erase(word)
+	sections[key].n += 1
+	add_button(key, word)
+	update_title(key)
+
+
+# I bottoni delle parole vengono creati solo quando servono
+func add_button(key: String, word: String) -> Button:
+	var new_parola = parola_obj.instantiate()
+	new_parola.text = word
+	new_parola.show_path.connect(_on_parola_show_path)
+	vbox_obj.get_node(key + "_box").add_child(new_parola)
+	return new_parola
+
+
+func update_title(key: String) -> void:
+	var section = sections[key]
+	var title = vbox_obj.get_node(key + "_titolo")
+	title.text = "%s: %d/%d" % ["Bonus" if key == bonus_key else key + "-lettere", section.n, section.n_max]
+	if section.n >= section.n_max:
+		title.add_theme_color_override("font_color", Color.AQUAMARINE)
 
 
 func reveal_remaining_words() -> void:
-	for word_obj in all_words.get_children():
-		word_obj.reparent(vbox_obj.get_node(str(word_obj.name.length() - 1) + "_box"))
-		word_obj.set_revealed_word()
-	for word_obj in all_bonus_words.get_children():
-		word_obj.reparent(vbox_obj.get_node("bonus_box"))
-		word_obj.set_revealed_word()
+	for key in sections:
+		for word in sections[key].hidden:
+			add_button(key, word).set_revealed_word()
+		sections[key].hidden.clear()
 
 
 func _on_button_pressed() -> void:
@@ -114,5 +88,4 @@ func _on_parola_show_path(word: String) -> void:
 
 
 func set_yesterday_mode() -> void:
-	yesterday_mode = true
 	button_obj.hide()

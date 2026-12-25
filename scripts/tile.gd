@@ -1,12 +1,5 @@
 extends TextureRect
 
-enum AttemptResult {
-	NEW_FIND, #nuova parola trovata
-	WRONG,    #parola sbagliata
-	REPEATED, #parola già trovata in precedenza
-	BONUS     #parola bonus
-}
-
 @onready var button_obj = $Button
 @onready var lettera_obj = $Lettera
 @onready var numero_obj = $Numero
@@ -17,7 +10,6 @@ signal selection_attempt(tile: Object, selected: bool, letter: String)
 @export var grid_vect = Vector2()
 
 var selected: bool = false
-var look_forward = Vector2() #durante un attempt attivo, indica la tile successiva
 
 var passingWords = [] #archivio le parole che possono passare per la tile
 var startingWords = [] #archivio le parole che possono iniziare dalla tile
@@ -63,18 +55,18 @@ func selection_ok() -> void:
 
 func remove_selection() -> void:
 	selected = false
-	look_forward = Vector2()
 	self_modulate = Color(1, 1, 1)
 
 
-func set_result(attempt_result: AttemptResult, word: String, color: Color) -> void:
+func set_result(color: Color) -> void:
 	if selected:
 		self_modulate = color
-	if attempt_result == AttemptResult.NEW_FIND:
-		if passingWords.has(word):
-			passingWords.erase(word)
-		if startingWords.has(word):
-			startingWords.erase(word)
+
+
+# La parola è stata trovata, non la conto più tra quelle disponibili
+func remove_word(word: String) -> void:
+	passingWords.erase(word)
+	startingWords.erase(word)
 
 
 func clear(yesterday_mode: bool) -> void:
