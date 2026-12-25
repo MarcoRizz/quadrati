@@ -6,6 +6,7 @@ const bonus_key = "bonus"
 const title_width = 112 #per allineare i quadratini
 
 signal show_path(word: String)
+signal show_info(word: String)
 signal expand(expansion_toggle: bool)
 
 @onready var vbox_obj = $ScrollContainer/VBoxContainer
@@ -85,6 +86,7 @@ func add_button(key: String, word: String) -> Button:
 	var new_parola = parola_obj.instantiate()
 	new_parola.text = word
 	new_parola.show_path.connect(_on_parola_show_path)
+	new_parola.show_info.connect(func(info_word): show_info.emit(info_word))
 	var box = vbox_obj.get_node(key + "_box")
 	box.add_child(new_parola)
 	box.show()

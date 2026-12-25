@@ -1,10 +1,14 @@
 extends Button
 
 signal show_path(word: String)
+signal show_info(word: String)
 
-# Tenendo premuta la parola se ne cerca la definizione
+# Tenendo premuta la parola si apre la sua finestra
 const max_holding_time = 0.5 #secondi
+const max_movement = 12.0 #oltre, sto scorrendo la lista
 var holding_time := 0.0
+var start_position := Vector2.ZERO
+var info_shown := false
 
 
 func _ready() -> void:
@@ -12,18 +16,21 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if not is_pressed():
+	if not is_pressed() or get_global_mouse_position().distance_to(start_position) > max_movement:
 		set_process(false)
 		return
 	
 	holding_time += delta
 	if holding_time > max_holding_time:
 		set_process(false)
-		OS.shell_open("https://www.google.com/search?q=" + text.uri_encode() + "+vocabolario")
+		info_shown = true
+		show_info.emit(text)
 
 
 func _on_button_down() -> void:
 	holding_time = 0.0
+	start_position = get_global_mouse_position()
+	info_shown = false
 	set_process(true)
 
 
@@ -34,4 +41,6 @@ func set_revealed_word() -> void:
 
 
 func _on_pressed() -> void:
-	show_path.emit(text)
+	# Al rilascio di una pressione prolungata non mostro anche il percorso
+	if not info_shown:
+		show_path.emit(text)

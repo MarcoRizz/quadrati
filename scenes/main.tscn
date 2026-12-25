@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3 uid="uid://ctsuofbrx0vtb"]
+[gd_scene load_steps=11 format=3 uid="uid://ctsuofbrx0vtb"]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_nxi1l"]
 [ext_resource type="Script" path="res://scripts/safe_area.gd" id="2_safe"]
@@ -8,6 +8,8 @@
 [ext_resource type="PackedScene" path="res://scenes/toast.tscn" id="6_toast"]
 [ext_resource type="PackedScene" path="res://scenes/stats_panel.tscn" id="7_panel"]
 [ext_resource type="Script" path="res://scripts/win_animation.gd" id="8_win"]
+[ext_resource type="PackedScene" path="res://scenes/word_info.tscn" id="9_info"]
+[ext_resource type="Script" path="res://scripts/data_sender.gd" id="10_send"]
 
 [node name="MainWindow" type="CanvasLayer"]
 script = ExtResource("1_nxi1l")
@@ -83,6 +85,12 @@ script = ExtResource("8_win")
 [node name="StatsPanel" parent="." instance=ExtResource("7_panel")]
 visible = false
 
+[node name="WordInfo" parent="." instance=ExtResource("9_info")]
+visible = false
+
+[node name="DataSender" type="HTTPRequest" parent="."]
+script = ExtResource("10_send")
+
 [node name="Toast" parent="." instance=ExtResource("6_toast")]
 visible = false
 
@@ -91,4 +99,5 @@ visible = false
 [connection signal="finished" from="WinAnimation" to="." method="_on_win_animation_finished"]
 [connection signal="visibility_changed" from="StatsPanel" to="." method="_on_stats_panel_visibility_changed"]
 [connection signal="replay_pressed" from="StatsPanel" to="." method="_on_replay_pressed"]
+[connection signal="opinion_changed" from="WordInfo" to="." method="_on_opinion_changed"]
 [connection signal="share_pressed" from="StatsPanel" to="." method="_on_share_pressed"]

@@ -8,6 +8,11 @@ const fileName_actual_results := "user://savegame.save"
 const fileName_old_grid := "user://lastsavedjson.save"
 const fileName_old_results := "user://lastsavedgame.save"
 const fileName_history := "user://history.save"
+const fileName_opinions := "user://opinions.save"
+
+# Secondi entro cui invio i dati al server, i risultati cambiano spesso mentre si gioca
+const result_send_delay = 120.0
+const opinion_send_delay = 3.0
 
 const main_game_scene = preload("res://scenes/main_game.tscn")
 const yesterday_game_scene = preload("res://scenes/yesterday_game.tscn")
@@ -21,10 +26,14 @@ const yesterday_game_scene = preload("res://scenes/yesterday_game.tscn")
 @onready var statsPanel_obj = $StatsPanel
 @onready var toast_obj = $Toast
 @onready var winAnimation_obj = $WinAnimation
+@onready var wordInfo_obj = $WordInfo
+@onready var dataSender_obj = $DataSender
 
 var todaysJson: Dictionary = {}
 var todaysSave: Dictionary = {}
 var history: Dictionary = {} # Vedi History
+var shownJson: Dictionary = {} # Partita a schermo, di oggi o di ieri
+var opinions: Dictionary = {} # {numero della griglia: {parola: opinione}}
 
 var ready_to_play = false # Da quando la imposto true salvo la partita alla chiusura dell'app
 
@@ -35,6 +44,7 @@ func _ready() -> void:
 	yesterdayButton_obj.disabled = true # Finché non ho caricato la partita di oggi
 	statsButton_obj.disabled = true
 	connect_game()
+	dataSender_obj.url = http_json_source
 	
 	# Richiedo il file json di oggi
 	var http_request = HTTPRequest.new()
@@ -114,9 +124,10 @@ func load_todays_data_to_game() -> void:
 	todaysSave.merge({"bonusFinded": [], "stats": {}})
 	
 	load_history()
+	load_opinions()
 	
 	# Carico la schermata
-	set_title(todaysJson)
+	set_shown_game(todaysJson)
 	game_obj.load_game(todaysJson)
 	game_obj.load_results(todaysSave)
 	game_obj.show()
@@ -124,6 +135,7 @@ func load_todays_data_to_game() -> void:
 	yesterdayButton_obj.disabled = false
 	statsButton_obj.disabled = false
 	ready_to_play = true
+	dataSender_obj.schedule(5.0) # Ciò che era rimasto in coda
 
 
 func load_history() -> void:
@@ -136,7 +148,18 @@ func load_history() -> void:
 	History.record(history, todaysJson, todaysSave)
 
 
+# Tengo solo le opinioni delle partite ancora visibili, le altre sono già state inviate
+func load_opinions() -> void:
+	opinions = load_json_file(fileName_opinions)
+	for day in opinions.keys():
+		if int(day) < int(todaysJson.todaysNum) - 1 or not opinions[day] is Dictionary:
+			opinions.erase(day)
+
+
 func connect_game() -> void:
+	game_obj.wordPanel_obj.show_info.connect(_on_show_word_info)
+	if game_obj.yesterday_mode:
+		return
 	game_obj.attempt_result.connect(_on_game_attempt_result)
 	game_obj.game_complete.connect(_on_game_game_complete)
 	game_obj.message.connect(show_message)
@@ -146,7 +169,8 @@ func show_message(text: String) -> void:
 	toast_obj.show_message(text, game_obj.display_obj.global_position.y - 20) # Sopra la parola, senza coprirla
 
 
-func set_title(json: Dictionary) -> void:
+func set_shown_game(json: Dictionary) -> void:
+	shownJson = json
 	title_obj.text = "QUADRATI #%d" % int(json.todaysNum)
 
 
@@ -155,6 +179,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
 		if ready_to_play and not game_obj.yesterday_mode:
 			save_game()
+		dataSender_obj.send() # Se non fa in tempo, ci riprova al prossimo avvio
 
 
 func valid_game_file(file: Dictionary) -> bool:
@@ -191,14 +216,13 @@ func _on_yesterday_button_toggled(toggled_on: bool) -> void:
 	game_obj.size_flags_vertical = Control.SIZE_EXPAND_FILL #opzione Expand in Container Sizing
 	vbox_obj.add_child(game_obj)
 	
-	set_title(game_to_load)
+	set_shown_game(game_to_load)
 	game_obj.yesterday_mode = toggled_on
+	connect_game()
 	game_obj.load_game(game_to_load)
 	game_obj.load_results(save_to_load)
 	if toggled_on:
 		game_obj.grid_target_scale = 0.5
-	else:
-		connect_game()
 
 
 func load_json_file(fileName: String) -> Dictionary:
@@ -228,6 +252,8 @@ func save_dictionary_file(dizionario: Dictionary, file_path: String) -> bool:
 
 
 func _on_game_game_complete() -> void:
+	save_game()
+	dataSender_obj.schedule(1.0)
 	winAnimation_obj.play(game_obj)
 
 
@@ -256,6 +282,24 @@ func _on_game_attempt_result(result: Attempt.Result, word: String) -> void:
 			save_game()
 
 
+func _on_show_word_info(word: String) -> void:
+	# Le definizioni sono facoltative: {"PAROLA": {"etymology", "definition", "source"}}
+	var words_info = shownJson.get("wordsInfo")
+	var info = words_info.get(word) if words_info is Dictionary else null
+	var opinion = opinions.get(str(int(shownJson.todaysNum)), {}).get(word, {})
+	wordInfo_obj.open(word, info if info is Dictionary else {}, opinion)
+
+
+func _on_opinion_changed(word: String, opinion: Dictionary) -> void:
+	var day = int(shownJson.todaysNum)
+	opinions.get_or_add(str(day), {})[word] = opinion
+	save_dictionary_file(opinions, fileName_opinions)
+	
+	var item = {"type": "opinion", "day": day, "word": word}
+	item.merge(opinion)
+	dataSender_obj.add("opinion:%d:%s" % [day, word], item, opinion_send_delay)
+
+
 func _on_stats_button_pressed() -> void:
 	open_stats("Statistiche")
 
@@ -279,3 +323,9 @@ func save_game() -> void:
 	save_dictionary_file(todaysSave, fileName_actual_results)
 	History.record(history, todaysJson, todaysSave)
 	save_dictionary_file(history, fileName_history)
+	
+	# Invio il risultato solo se il giocatore ha trovato qualcosa
+	var result = History.get_result(todaysJson, todaysSave)
+	if result.found > 0 or result.bonus > 0:
+		result.merge({"type": "result", "day": int(todaysJson.todaysNum), "words": todaysSave.wordsFinded, "bonusWords": todaysSave.bonusFinded})
+		dataSender_obj.add("result:%d" % result.day, result, result_send_delay)
