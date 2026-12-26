@@ -280,8 +280,8 @@ func _on_game_attempt_result(result: Attempt.Result, word: String) -> void:
 
 
 func _on_show_word_info(word: String) -> void:
-	# Le definizioni sono facoltative: {"PAROLA": {"etymology", "definition", "source"}}
-	var words_info = shownJson.get("wordsInfo")
+	# Le definizioni sono facoltative, il formato è in server/README.md
+	var words_info = shownJson.get("info")
 	var info = words_info.get(word) if words_info is Dictionary else null
 	var opinion = opinions.get(str(int(shownJson.todaysNum)), {}).get(word, {})
 	wordInfo_obj.open(word, info if info is Dictionary else {}, opinion)

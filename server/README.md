@@ -2,18 +2,32 @@
 
 ## Definizioni delle parole (dal server al gioco)
 
-Nel JSON della partita si può aggiungere il campo facoltativo `wordsInfo`. Vale per le parole della griglia e per le bonus.
-Ogni campo può mancare: senza `source` il gioco propone una ricerca sul web.
+Nel JSON della partita si può aggiungere il campo facoltativo `info`, con una voce per parola, scritta come in `words` e `bonus`.
 
 ```json
-"wordsInfo": {
-  "VITALE": {
-    "etymology": "Dal latino vitalis, derivato di vita.",
-    "definition": "Che riguarda la vita, necessario alla vita.",
-    "source": "https://www.esempio.it/vitale"
+"info": {
+  "GATTI": {
+    "parola": "gatti",
+    "stato": "definita",
+    "sillabazione": ["gàt|ti"],
+    "forma_di": [{ "lemma": "gatto", "descrizione": "plurale di gatto" }],
+    "voci": [{
+      "parola": "gatto", "categoria": "noun",
+      "definizioni": [{ "testo": "felino domestico" }],
+      "etimologia": ["dal latino cattus"], "sinonimi": ["micio"],
+      "lingua_definizioni": "it", "fonte": "Wikizionario",
+      "url": "https://it.wiktionary.org/wiki/gatto", "licenza": "CC BY-SA 4.0"
+    }],
+    "treccani_url": "https://www.treccani.it/vocabolario/ricerca/gatto/"
   }
 }
 ```
+
+- Ogni campo può mancare: il gioco mostra quello che trova. `parola` (della parola, non delle voci) e `stato` non vengono usati.
+- `categoria`: le sigle inglesi più comuni (`noun`, `verb`, `adj`...) vengono tradotte, le altre compaiono così come sono.
+- `lingua_definizioni`: se non è `it`, il gioco indica in che lingua è la definizione.
+- `fonte`, `url` e `licenza`: compaiono in fondo al testo, con i link alla pagina e alla licenza Creative Commons.
+- `treccani_url`: è il pulsante in fondo alla finestra. Se manca, il gioco propone una ricerca sul web.
 
 ## Risultati e opinioni (dal gioco al server)
 

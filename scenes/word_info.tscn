@@ -47,6 +47,13 @@ theme_override_font_sizes/font_size = 24
 text = "PAROLA"
 horizontal_alignment = 1
 
+[node name="Syllables" type="Label" parent="Center/Panel/VBox"]
+visible = false
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+horizontal_alignment = 1
+autowrap_mode = 3
+
 [node name="Opinion" type="HBoxContainer" parent="Center/Panel/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 10
@@ -114,6 +121,7 @@ text = "Chiudi"
 [connection signal="toggled" from="Center/Panel/VBox/Opinion/Up" to="." method="_on_up_toggled"]
 [connection signal="toggled" from="Center/Panel/VBox/Opinion/Down" to="." method="_on_down_toggled"]
 [connection signal="toggled" from="Center/Panel/VBox/Opinion/Flag" to="." method="_on_flag_toggled"]
+[connection signal="meta_clicked" from="Center/Panel/VBox/Scroll/Text" to="." method="_on_text_meta_clicked"]
 [connection signal="minimum_size_changed" from="Center/Panel/VBox/Scroll/Text" to="." method="update_text_height"]
 [connection signal="pressed" from="Center/Panel/VBox/LinkButton" to="." method="_on_link_button_pressed"]
 [connection signal="pressed" from="Center/Panel/VBox/CloseButton" to="." method="hide"]
