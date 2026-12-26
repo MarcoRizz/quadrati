@@ -3,8 +3,9 @@ extends Panel
 const parola_obj = preload("res://scenes/wordpanel_parola.tscn")
 const squares_obj = preload("res://scripts/word_squares.gd")
 const bonus_key = "bonus"
-const title_width = 112 #per allineare i quadratini
+const title_width = 106 #per allineare i quadratini
 const drag_distance = 20.0 #oltre, sto trascinando la maniglia e non toccandola
+const handle_min_height = 44.0
 
 # Forme del pannello, dalla più piccola: solo quadratini, compatta ed estesa
 enum Mode {SQUARES, COMPACT, EXPANDED}
@@ -137,7 +138,7 @@ func set_mode(new_mode: Mode) -> void:
 func update_min_height() -> void:
 	custom_minimum_size.y = base_min_height
 	if mode == Mode.SQUARES:
-		custom_minimum_size.y = vbox_obj.get_combined_minimum_size().y + scroll_obj.offset_top - scroll_obj.offset_bottom
+		custom_minimum_size.y = maxf(vbox_obj.get_combined_minimum_size().y + scroll_obj.offset_top - scroll_obj.offset_bottom, handle_min_height)
 
 
 # Un tocco passa alla forma successiva, trascinando si sceglie se allargare o ridurre
@@ -161,4 +162,4 @@ func _on_parola_show_path(word: String) -> void:
 
 func set_yesterday_mode() -> void:
 	handle_obj.hide()
-	scroll_obj.offset_bottom = -8
+	scroll_obj.offset_right = -8
