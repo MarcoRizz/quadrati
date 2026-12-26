@@ -143,6 +143,8 @@ func set_answer(result: Attempt.Result, word: String, correct_letters := 0) -> v
 	
 	if result == Attempt.Result.NEW_FIND:
 		remove_word(word)
+		if heatmap_shown:
+			update_heatmap() # Subito, senza aspettare che il risultato scompaia
 		# se era presente un indizio collegato, lo elimino
 		for hint_i in hints_list.duplicate():
 			if word == hint_i.word or (attempt_tiles[0].grid_vect == hint_i.grid_pos and attempt_tiles[1].grid_vect - attempt_tiles[0].grid_vect == hint_i.direction):

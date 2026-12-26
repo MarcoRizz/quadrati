@@ -4,24 +4,32 @@ const parola_obj = preload("res://scenes/wordpanel_parola.tscn")
 const squares_obj = preload("res://scripts/word_squares.gd")
 const bonus_key = "bonus"
 const title_width = 112 #per allineare i quadratini
+const drag_distance = 20.0 #oltre, sto trascinando la maniglia e non toccandola
+
+# Forme del pannello, dalla più piccola: solo quadratini, compatta ed estesa
+enum Mode {SQUARES, COMPACT, EXPANDED}
 
 signal show_path(word: String)
 signal show_info(word: String)
 signal expand(expansion_toggle: bool)
 
 @onready var vbox_obj = $ScrollContainer/VBoxContainer
-@onready var button_obj = $ExpandButton
+@onready var scroll_obj = $ScrollContainer
+@onready var handle_obj = $Handle
+@onready var arrow_obj = $Handle/Arrow
+@onready var base_min_height = custom_minimum_size.y
 
 # Per ogni sezione ("4".."16", "bonus"): parole trovate, totali e ancora nascoste
 var sections = {}
 
-var expanded = false
-var yesterday_mode = false
+var mode := Mode.COMPACT
+var drag_start := 0.0
 
 
 func _ready() -> void:
 	#impedisco il click delle lettere se Panel è esteso
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	vbox_obj.minimum_size_changed.connect(update_min_height)
 
 
 func instantiate(json: Dictionary) -> void:
@@ -47,7 +55,6 @@ func instantiate(json: Dictionary) -> void:
 		squares.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		squares.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		squares.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		squares.visible = not yesterday_mode
 		if key == bonus_key:
 			squares.color = Color.LIGHT_SEA_GREEN
 		
@@ -89,7 +96,7 @@ func add_button(key: String, word: String) -> Button:
 	new_parola.show_info.connect(func(info_word): show_info.emit(info_word))
 	var box = vbox_obj.get_node(key + "_box")
 	box.add_child(new_parola)
-	box.show()
+	box.visible = mode != Mode.SQUARES
 	return new_parola
 
 
@@ -109,14 +116,43 @@ func reveal_remaining_words() -> void:
 		sections[key].hidden.clear()
 
 
-func _on_button_pressed() -> void:
-	expanded = not expanded
-	button_obj.rotation = PI if expanded else 0.0
-	# I quadratini si vedono solo in forma compatta
+func set_mode(new_mode: Mode) -> void:
+	mode = new_mode
+	var only_squares = mode == Mode.SQUARES
 	for key in sections:
 		if sections[key].n_max > 0:
-			sections[key].squares.visible = not expanded
-	expand.emit(expanded)
+			sections[key].title.visible = not only_squares
+			var box = vbox_obj.get_node(key + "_box")
+			box.visible = not only_squares and box.get_child_count() > 0
+	vbox_obj.add_theme_constant_override("separation", 10 if only_squares else 6)
+	scroll_obj.scroll_vertical = 0
+	
+	# Con i soli quadratini il pannello è alto quanto il contenuto, altrimenti riempie lo spazio
+	size_flags_vertical = Control.SIZE_EXPAND if only_squares else Control.SIZE_EXPAND_FILL
+	update_min_height()
+	arrow_obj.rotation = PI if mode == Mode.EXPANDED else 0.0
+	expand.emit(mode == Mode.EXPANDED)
+
+
+func update_min_height() -> void:
+	custom_minimum_size.y = base_min_height
+	if mode == Mode.SQUARES:
+		custom_minimum_size.y = vbox_obj.get_combined_minimum_size().y + scroll_obj.offset_top - scroll_obj.offset_bottom
+
+
+# Un tocco passa alla forma successiva, trascinando si sceglie se allargare o ridurre
+func _on_handle_gui_input(event: InputEvent) -> void:
+	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if event.pressed:
+		drag_start = event.global_position.y
+		return
+	
+	var movement = event.global_position.y - drag_start
+	if absf(movement) < drag_distance:
+		set_mode((mode + 1) % Mode.size() as Mode)
+	else:
+		set_mode(clampi(mode + int(signf(movement)), Mode.SQUARES, Mode.EXPANDED) as Mode)
 
 
 func _on_parola_show_path(word: String) -> void:
@@ -124,5 +160,5 @@ func _on_parola_show_path(word: String) -> void:
 
 
 func set_yesterday_mode() -> void:
-	yesterday_mode = true
-	button_obj.hide()
+	handle_obj.hide()
+	scroll_obj.offset_bottom = -8
