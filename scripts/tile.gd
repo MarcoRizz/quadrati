@@ -31,7 +31,8 @@ func get_letter() -> String:
 
 func set_passingWords(indexes: Array, words: Array) -> void:
 	for i in indexes[grid_vect.x][grid_vect.y]:
-		passingWords.append(words[i])
+		if not passingWords.has(words[i]): # Una parola può passare di qui in più modi, la conto una volta
+			passingWords.append(words[i])
 
 
 func number_update(yesterday_mode: bool) -> void:

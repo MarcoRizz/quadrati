@@ -154,10 +154,12 @@ func connect_game() -> void:
 	game_obj.attempt_result.connect(_on_game_attempt_result)
 	game_obj.game_complete.connect(_on_game_game_complete)
 	game_obj.message.connect(show_message)
+	game_obj.new_aid.connect(func(text): toast_obj.show_fixed(text, game_obj.display_obj))
+	game_obj.grid_obj.attempt_changed.connect(toast_obj.close_fixed.unbind(2)) # Inizia un nuovo tentativo
 
 
 func show_message(text: String) -> void:
-	toast_obj.show_message(text, game_obj.display_obj.global_position.y - 20) # Sopra la parola, senza coprirla
+	toast_obj.show_message(text, game_obj.display_obj)
 
 
 func set_shown_game(json: Dictionary) -> void:
@@ -220,6 +222,8 @@ func _on_yesterday_button_toggled(toggled_on: bool) -> void:
 	
 	yesterdayButton_obj.rotation = PI if toggled_on else 0.0
 	
+	toast_obj.close_fixed()
+	
 	# Cancello Game vecchio e ne istanzio uno nuovo
 	game_obj.free()
 	game_obj = (yesterday_game_scene if toggled_on else main_game_scene).instantiate()
@@ -262,6 +266,7 @@ func save_dictionary_file(dizionario: Dictionary, file_path: String) -> bool:
 
 
 func _on_game_game_complete() -> void:
+	toast_obj.close_fixed()
 	save_game()
 	dataSender_obj.schedule(1.0)
 	winAnimation_obj.play(game_obj)
@@ -299,8 +304,8 @@ func _on_game_attempt_result(result: Attempt.Result, word: String) -> void:
 
 
 func _on_show_word_info(word: String) -> void:
-	# Le definizioni sono facoltative: {"PAROLA": {"etymology", "definition", "source"}}
-	var words_info = shownJson.get("wordsInfo")
+	# Le definizioni sono facoltative, il formato è in server/README.md
+	var words_info = shownJson.get("info")
 	var info = words_info.get(word) if words_info is Dictionary else null
 	var opinion = opinions.get(str(int(shownJson.todaysNum)), {}).get(word, {})
 	wordInfo_obj.open(word, info if info is Dictionary else {}, opinion)

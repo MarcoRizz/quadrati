@@ -22,6 +22,7 @@ const scaling_vel = 0.5
 signal attempt_result(word_finded: Attempt.Result, word: String)
 signal game_complete()
 signal message(text: String)
+signal new_aid(text: String)
 
 var yesterday_mode = false
 var completed = false
@@ -229,7 +230,7 @@ func _on_aid_unlocked(id: String, aid_message: String) -> void:
 			prefix_shown = true
 	
 	if results_loaded:
-		message.emit(aid_message)
+		new_aid.emit(aid_message)
 
 
 func _on_word_panel_expand(expansion_toggle: bool) -> void:

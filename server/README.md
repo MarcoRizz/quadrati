@@ -2,18 +2,27 @@
 
 ## Definizioni delle parole (dal server al gioco)
 
-Nel JSON della partita si può aggiungere il campo facoltativo `wordsInfo`. Vale per le parole della griglia e per le bonus.
-Ogni campo può mancare: senza `source` il gioco propone una ricerca sul web.
+Nel JSON della partita si può aggiungere il campo facoltativo `info`, con una voce per parola, scritta come in `words` e `bonus`.
 
 ```json
-"wordsInfo": {
-  "VITALE": {
-    "etymology": "Dal latino vitalis, derivato di vita.",
-    "definition": "Che riguarda la vita, necessario alla vita.",
-    "source": "https://www.esempio.it/vitale"
-  }
+"info": {
+  "CRUNE": {
+    "voci": [{
+      "lemma": "cruna",
+      "definizioni": ["foro dell'ago in cui passa il filo"],
+      "fonte": "Wikizionario",
+      "url": "https://it.wiktionary.org/wiki/cruna",
+      "licenza": "CC BY-SA 4.0"
+    }]
+  },
+  "ULNE": { "lemmi": ["ulna"] }
 }
 ```
+
+- `voci`: le definizioni, raggruppate per lemma. Il lemma compare solo se è diverso dalla parola.
+- `fonte`, `url` e `licenza`: compaiono in fondo al testo, con i link alla pagina e alla licenza Creative Commons.
+- `lemmi`: per le parole di cui si conosce solo il lemma. Il gioco scrive "Forma di ulna" e la ricerca sul web usa il lemma.
+- Le parole senza informazioni si possono omettere: resta solo la ricerca sul web.
 
 ## Risultati e opinioni (dal gioco al server)
 

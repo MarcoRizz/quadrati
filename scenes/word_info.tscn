@@ -100,7 +100,7 @@ layout_mode = 2
 focus_mode = 0
 theme_override_colors/font_color = Color(0.5, 0.75, 1, 1)
 theme_override_colors/font_hover_color = Color(0.65, 0.83, 1, 1)
-text = "Fonte"
+text = "Cerca sul web"
 flat = true
 text_overrun_behavior = 3
 
@@ -114,6 +114,7 @@ text = "Chiudi"
 [connection signal="toggled" from="Center/Panel/VBox/Opinion/Up" to="." method="_on_up_toggled"]
 [connection signal="toggled" from="Center/Panel/VBox/Opinion/Down" to="." method="_on_down_toggled"]
 [connection signal="toggled" from="Center/Panel/VBox/Opinion/Flag" to="." method="_on_flag_toggled"]
+[connection signal="meta_clicked" from="Center/Panel/VBox/Scroll/Text" to="." method="_on_text_meta_clicked"]
 [connection signal="minimum_size_changed" from="Center/Panel/VBox/Scroll/Text" to="." method="update_text_height"]
 [connection signal="pressed" from="Center/Panel/VBox/LinkButton" to="." method="_on_link_button_pressed"]
 [connection signal="pressed" from="Center/Panel/VBox/CloseButton" to="." method="hide"]

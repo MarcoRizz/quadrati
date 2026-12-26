@@ -1,7 +1,6 @@
 extends Control
 
 const result_time = 0.5 #secondi in cui mostro il risultato
-const prefix_result_time = 1.0 #di più se ci sono lettere corrette da leggere
 const prefix_color = Color(0.45, 0.85, 0.4)
 
 const hint_obj = preload("res://scripts/hint_arrow.gd")
@@ -150,7 +149,7 @@ func set_answer(result: Attempt.Result, word: String, correct_letters := 0) -> v
 				hint_i.queue_free()
 	
 	# aspetto il tempo di mostrare il risultato
-	timer_obj.start(prefix_result_time if correct_letters > 0 else result_time)
+	timer_obj.start(result_time)
 
 
 func remove_word(word: String) -> void:

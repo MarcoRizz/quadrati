@@ -1,7 +1,7 @@
 extends Control
 # Animazione di fine partita, ispirata al solitario di Windows XP.
 # I percorsi delle parole compaiono in sequenza sulla griglia, poi saltano via rimbalzando
-# e lasciano una scia. Alla fine saltano via anche le tessere, con una pioggia di coriandoli.
+# e lasciano una scia. Alla fine cade una pioggia di coriandoli.
 
 signal finished()
 
@@ -11,8 +11,6 @@ const first_interval = 0.6 #secondi tra le prime parole
 const last_interval = 0.15 #secondi tra le parole a regime
 const slow_words = 12 #parole dopo le quali sono a regime
 const hold_time = 0.12 #secondi in cui il percorso completo resta fermo
-const tiles_delay = 0.7
-const tile_interval = 0.16
 const bounce_factor = 0.8
 const skip_delay = 0.4 #per non saltare l'animazione con un tocco involontario
 const skip_hint_time = 3.0
@@ -22,8 +20,6 @@ const path_radius = 27.0
 const path_width = 24.0
 const outline_width = 2.5
 const letter_size = 32
-
-const tile_texture = preload("res://assets/tile.png")
 
 var trail_viewport := SubViewport.new() #non viene mai ripulito, quindi conserva la scia
 var trail_layer := Node2D.new()
@@ -43,9 +39,7 @@ var words_shown := 0
 var last_word := ""
 var last_color := Color.WHITE
 var traces: Array[Dictionary] = [] #percorsi che si stanno disegnando sulla griglia
-var pile: Array[Dictionary] = [] #tessere in attesa di saltare
-var pile_ready := false
-var bodies: Array[Dictionary] = [] #percorsi e tessere in volo
+var bodies: Array[Dictionary] = [] #percorsi in volo
 var stamps: Array[Dictionary] = [] #impronte da aggiungere alla scia in questo frame
 var sparks: Array[Dictionary] = []
 
@@ -89,9 +83,8 @@ func play(new_game: Control) -> void:
 	time = 0.0
 	step_left = 0.0
 	next_time = 0.3
-	pile_ready = false
 	hue = randf()
-	for list in [traces, pile, bodies, stamps, sparks]:
+	for list in [traces, bodies, stamps, sparks]:
 		list.clear()
 	
 	update_trail_size()
@@ -108,10 +101,9 @@ func finish() -> void:
 		return
 	playing = false
 	last_word = ""
-	for list in [traces, pile, bodies, stamps]:
+	for list in [traces, bodies, stamps]:
 		list.clear()
 	trail_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	game.grid_gridCont_obj.modulate.a = 1.0
 	launch_confetti()
 	finished.emit()
 
@@ -136,14 +128,13 @@ func _process(delta: float) -> void:
 		stamps.clear()
 		update_words()
 		update_traces()
-		update_tiles()
 		step_left += delta
 		while step_left >= step_time:
 			step_left -= step_time
 			step_count += 1
 			move_bodies()
 		trail_layer.queue_redraw()
-		if pile_ready and pile.is_empty() and bodies.is_empty():
+		if words.is_empty() and traces.is_empty() and bodies.is_empty():
 			finish()
 	elif sparks.is_empty():
 		set_process(false) # Non resta nulla da muovere
@@ -161,9 +152,9 @@ func update_words() -> void:
 	var word: String = words.pop_front()
 	var interval = lerpf(first_interval, last_interval, minf(float(words_shown) / slow_words, 1.0))
 	words_shown += 1
-	next_time = time + (interval if not words.is_empty() else tiles_delay)
+	next_time = time + interval
 	
-	var body = {"letters": word, "points": PackedVector2Array(), "color": random_color(), "is_tile": false}
+	var body = {"letters": word, "points": PackedVector2Array(), "color": random_color()}
 	for coord in game.find_path_from_json(word):
 		var tile = game.grid_obj.tiles[coord.x][coord.y]
 		body.points.append(get_tile_center(tile))
@@ -181,29 +172,9 @@ func update_traces() -> void:
 	for trace in traces.duplicate():
 		if time > trace.start + trace.duration + hold_time:
 			traces.erase(trace)
-			launch(trace.body, 1.0)
-
-
-func update_tiles() -> void:
-	if not words.is_empty() or not traces.is_empty() or time < next_time:
-		return
-	
-	if not pile_ready:
-		# Le tessere della griglia lasciano il posto a quelle dell'animazione
-		pile_ready = true
-		last_word = ""
-		next_time = time + tiles_delay
-		for column in game.grid_obj.tiles:
-			for tile in column:
-				pile.append({
-					"letters": tile.get_letter(), "points": PackedVector2Array([get_tile_center(tile)]),
-					"scale": tile.get_global_transform().get_scale().x, "color": random_color(), "is_tile": true, "start": time
-				})
-		pile.shuffle()
-		game.grid_gridCont_obj.modulate.a = 0.0
-	elif not pile.is_empty():
-		next_time = time + tile_interval
-		launch(pile.pop_back(), 1.3)
+			launch(trace.body)
+			if words.is_empty() and traces.is_empty():
+				last_word = ""
 
 
 # Tinte casuali, ma sempre ben distinte dalla precedente
@@ -218,25 +189,20 @@ func get_tile_center(tile: Control) -> Vector2:
 
 # ---- Movimento ----
 
-func launch(body: Dictionary, strength: float) -> void:
+func launch(body: Dictionary) -> void:
 	# Le velocità sono proporzionate allo schermo
 	var direction = 1 if randf() < 0.5 else -1
-	body.velocity = Vector2(direction * randf_range(0.3, 0.75) * size.x, -randf_range(0.25, 0.9) * size.y * strength)
+	body.velocity = Vector2(direction * randf_range(0.3, 0.75) * size.x, -randf_range(0.25, 0.9) * size.y)
 	body.position = Vector2.ZERO
 	
-	var half = get_half_size(body)
 	var bounds = Rect2(body.points[0], Vector2.ZERO)
 	for point in body.points:
 		bounds = bounds.expand(point)
-	body.bounds = bounds.grow(half)
+	body.bounds = bounds.grow((path_radius + outline_width) * body.scale)
 	bodies.append(body)
 	
 	for point in body.points:
 		add_sparks(point, body.color, 3, 0.25)
-
-
-func get_half_size(body: Dictionary) -> float:
-	return (40.0 if body.is_tile else path_radius + outline_width) * body.scale
 
 
 func move_bodies() -> void:
@@ -302,11 +268,6 @@ func _draw_overlay() -> void:
 	for body in bodies:
 		draw_body(overlay, body, body.position)
 	
-	for tile in pile:
-		# Piccolo salto di scala alla comparsa
-		var progress = minf((time - tile.start) / 0.35, 1.0)
-		draw_body(overlay, tile, Vector2.ZERO, 1.0 + 0.2 * sin(progress * PI))
-	
 	for trace in traces:
 		var progress = clampf((time - trace.start) / trace.duration, 0.0, 1.0)
 		draw_partial_path(trace.body, progress)
@@ -340,15 +301,8 @@ func draw_partial_path(body: Dictionary, progress: float) -> void:
 	draw_path(overlay, points, body.letters.left(letters_n), body.color, body.scale)
 
 
-func draw_body(canvas: CanvasItem, body: Dictionary, offset: Vector2, zoom := 1.0) -> void:
-	if body.is_tile:
-		var half = Vector2.ONE * get_half_size(body) * zoom
-		var rect = Rect2(body.points[0] + offset - half, half * 2)
-		canvas.draw_rect(rect.grow(1.5 * body.scale), outline_color)
-		canvas.draw_texture_rect(tile_texture, rect, false, body.color)
-		draw_text(canvas, body.points[0] + offset, body.letters, int(letter_size * 1.12 * body.scale * zoom), outline_color)
-	else:
-		draw_path(canvas, Transform2D(0, offset) * body.points, body.letters, body.color, body.scale)
+func draw_body(canvas: CanvasItem, body: Dictionary, offset: Vector2) -> void:
+	draw_path(canvas, Transform2D(0, offset) * body.points, body.letters, body.color, body.scale)
 
 
 func draw_path(canvas: CanvasItem, points: PackedVector2Array, letters: String, color: Color, path_scale: float) -> void:
