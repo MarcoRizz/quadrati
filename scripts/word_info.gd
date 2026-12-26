@@ -1,5 +1,5 @@
 extends Control
-# Finestra di una parola: opinione del giocatore, definizioni, etimologia e fonti
+# Finestra di una parola: opinione del giocatore, definizioni e fonti
 
 signal opinion_changed(word: String, opinion: Dictionary)
 
@@ -9,17 +9,7 @@ const down_color = Color(0.78, 0.28, 0.3)
 const flag_color = Color(0.85, 0.55, 0.15)
 const link_color = Color(0.5, 0.75, 1)
 
-# Il server usa le sigle inglesi, quelle sconosciute le mostro così come sono
-const category_names = {
-	"noun": "sostantivo", "name": "nome proprio", "verb": "verbo", "adj": "aggettivo", "adv": "avverbio",
-	"pron": "pronome", "prep": "preposizione", "conj": "congiunzione", "intj": "interiezione", "article": "articolo",
-	"det": "determinante", "num": "numerale", "phrase": "locuzione", "abbrev": "abbreviazione",
-	"prefix": "prefisso", "suffix": "suffisso", "contraction": "forma contratta",
-}
-const language_names = {"en": "inglese", "fr": "francese", "de": "tedesco", "es": "spagnolo", "la": "latino"}
-
 @onready var title_obj = $Center/Panel/VBox/Title
-@onready var syllables_obj = $Center/Panel/VBox/Syllables
 @onready var up_obj = $Center/Panel/VBox/Opinion/Up
 @onready var down_obj = $Center/Panel/VBox/Opinion/Down
 @onready var flag_obj = $Center/Panel/VBox/Opinion/Flag
@@ -53,11 +43,10 @@ func open(new_word: String, info: Dictionary, opinion: Dictionary) -> void:
 	down_obj.set_pressed_no_signal(opinion.get("vote", 0) < 0)
 	flag_obj.set_pressed_no_signal(opinion.get("flag", false))
 	
-	syllables_obj.text = " / ".join(get_texts(info, "sillabazione")).replace("|", "·")
-	syllables_obj.visible = not syllables_obj.text.is_empty()
-	
 	text_obj.clear()
-	add_forms(info)
+	var lemmas = get_texts(info, "lemmi")
+	if not lemmas.is_empty():
+		text_obj.add_text("Forma di " + ", ".join(lemmas))
 	var entries = get_dictionaries(info, "voci")
 	for entry in entries:
 		add_entry(entry)
@@ -65,12 +54,9 @@ func open(new_word: String, info: Dictionary, opinion: Dictionary) -> void:
 		text_obj.add_text("Definizione non ancora disponibile.")
 	add_sources(entries)
 	
-	link = get_text(info, "treccani_url")
-	if is_web_link(link):
-		link_obj.text = "Cerca su Treccani"
-	else:
-		link = "https://www.google.com/search?q=" + word.uri_encode() + "+vocabolario"
-		link_obj.text = "Cerca sul web"
+	# Se conosco solo il lemma cerco quello, i vocabolari non elencano le forme flesse
+	var searched = word if lemmas.is_empty() else lemmas[0]
+	link = "https://www.google.com/search?q=" + searched.uri_encode() + "+vocabolario"
 	
 	show()
 	scroll_obj.scroll_vertical = 0
@@ -82,41 +68,19 @@ func update_text_height() -> void:
 	scroll_obj.custom_minimum_size.y = minf(text_obj.get_content_height(), size.y * max_text_height)
 
 
-# "plurale di gatto"
-func add_forms(info: Dictionary) -> void:
-	var forms := PackedStringArray()
-	for form in get_dictionaries(info, "forma_di"):
-		var description = get_text(form, "descrizione")
-		var lemma = get_text(form, "lemma")
-		if description.is_empty() and not lemma.is_empty():
-			description = "forma di " + lemma
-		if not description.is_empty() and not description in forms:
-			forms.append(description)
-	text_obj.add_text("\n".join(forms))
-
-
 # Una voce del dizionario: una parola può averne più di una
 func add_entry(entry: Dictionary) -> void:
-	var definitions := PackedStringArray()
-	for definition in get_dictionaries(entry, "definizioni"):
-		var text = get_text(definition, "testo")
-		if not text.is_empty():
-			definitions.append(text)
+	var definitions = get_texts(entry, "definizioni")
+	if definitions.is_empty():
+		return
 	if definitions.size() > 1:
 		for i in definitions.size():
 			definitions[i] = "%d. %s" % [i + 1, definitions[i]]
 	
-	var heading = get_text(entry, "parola")
-	var category = get_text(entry, "categoria")
-	if not category.is_empty():
-		heading += (" · " if heading else "") + category_names.get(category.to_lower(), category)
-	var language = get_text(entry, "lingua_definizioni").to_lower()
-	if not language in ["", "it"] and not definitions.is_empty():
-		heading += " (definizione in %s)" % language_names.get(language, language)
-	
-	add_section(heading, "\n".join(definitions))
-	add_section("Etimologia", "\n".join(get_texts(entry, "etimologia")))
-	add_section("Sinonimi", ", ".join(get_texts(entry, "sinonimi")))
+	# Il lemma serve solo se è diverso dalla parola del titolo
+	var lemma = get_text(entry, "lemma")
+	add_title("" if lemma.to_upper() == word else lemma)
+	text_obj.add_text("\n".join(definitions))
 
 
 # Le licenze come CC BY-SA chiedono di citare la fonte e la licenza, con i relativi link
@@ -137,8 +101,8 @@ func add_sources(entries: Array) -> void:
 			text_obj.add_text("\n")
 		added[key] = true
 		
-		var entry_word = get_text(entry, "parola")
-		add_link(source_name + (": " + entry_word if entry_word else ""), url)
+		var lemma = get_text(entry, "lemma")
+		add_link(source_name + (": " + lemma if lemma else ""), url)
 		if not license.is_empty():
 			text_obj.add_text(" (")
 			add_link(license, get_license_url(license))
@@ -189,13 +153,7 @@ func get_dictionaries(data: Dictionary, key: String) -> Array:
 	return value.filter(func(item): return item is Dictionary) if value is Array else []
 
 
-func add_section(section_title: String, text: String) -> void:
-	if text.is_empty():
-		return
-	add_title(section_title)
-	text_obj.add_text(text)
-
-
+# Titolo in grigio, staccato dal testo precedente
 func add_title(section_title: String) -> void:
 	if not text_obj.get_parsed_text().is_empty():
 		text_obj.add_text("\n\n")

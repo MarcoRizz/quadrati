@@ -47,13 +47,6 @@ theme_override_font_sizes/font_size = 24
 text = "PAROLA"
 horizontal_alignment = 1
 
-[node name="Syllables" type="Label" parent="Center/Panel/VBox"]
-visible = false
-layout_mode = 2
-theme_type_variation = &"MutedLabel"
-horizontal_alignment = 1
-autowrap_mode = 3
-
 [node name="Opinion" type="HBoxContainer" parent="Center/Panel/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 10
@@ -107,7 +100,7 @@ layout_mode = 2
 focus_mode = 0
 theme_override_colors/font_color = Color(0.5, 0.75, 1, 1)
 theme_override_colors/font_hover_color = Color(0.65, 0.83, 1, 1)
-text = "Fonte"
+text = "Cerca sul web"
 flat = true
 text_overrun_behavior = 3
 
